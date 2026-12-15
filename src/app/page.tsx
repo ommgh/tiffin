@@ -1,6 +1,9 @@
 import { Activity, Check, ShieldCheck, SlidersHorizontal } from "lucide-react";
 
 import { BrickStack } from "@/components/brick-stack";
+import { BrickButton3D } from "@/components/bricks/brick-button";
+import { Brick3D, BrickScene } from "@/components/bricks/brick-scene";
+import { BrickPlayground } from "@/components/bricks/playground";
 import { ActivityFeed } from "@/components/landing/activity-feed";
 import { FakeQr } from "@/components/landing/fake-qr";
 import { GlowCard } from "@/components/landing/glow-card";
@@ -153,6 +156,21 @@ function Hero() {
             className="absolute -inset-x-16 -inset-y-10 -z-10 rounded-full bg-[radial-gradient(closest-side,var(--tint-blue),transparent)] opacity-90"
             aria-hidden
           />
+          <div className="tf-bob pointer-events-none absolute -bottom-10 -left-28 -z-10 hidden w-64 sm:block [--tilt:-2deg]" aria-hidden>
+            <BrickScene
+              camera={{ yaw: 28 }}
+              bricks={[
+                { w: 4, d: 2, tone: "coral" },
+                { w: 2, d: 2, tone: "yellow", y: 1.2, x: -1 },
+              ]}
+            />
+          </div>
+          <div className="tf-bob pointer-events-none absolute -top-6 -right-20 -z-10 hidden w-40 [animation-delay:-2.5s] sm:block [--tilt:6deg]" aria-hidden>
+            <Brick3D tone="blue" w={3} d={2} yaw={-36} />
+          </div>
+          <div className="tf-bob pointer-events-none absolute top-1/2 -right-28 -z-10 hidden w-20 [animation-delay:-4s] lg:block [--tilt:-8deg]" aria-hidden>
+            <Brick3D tone="ice" w={2} d={1} yaw={20} />
+          </div>
           <Phone className="h-[600px]">
             <BrickStack />
           </Phone>
@@ -190,7 +208,7 @@ function GameStrip() {
             key={g.name}
             className="inline-flex items-center gap-2 rounded-full bg-surface/70 py-1.5 pr-3.5 pl-2 text-sm font-medium ring-1 ring-line"
           >
-            <span className={cn("size-3.5 rounded-[3px]", brick[modeTone[g.mode]])} aria-hidden />
+            <Brick3D tone={modeTone[g.mode]} w={1} d={1} scale={14} className="h-[18px] w-auto" />
             {g.name}
           </span>
         ))}
@@ -231,7 +249,7 @@ const steps = [
           ] as const
         ).map(([m, t, s]) => (
           <div key={m} className="flex items-center gap-3 rounded-[8px] bg-surface px-3 py-2 ring-1 ring-line">
-            <span className={cn("size-6 flex-none rounded-[5px]", brick[t])} aria-hidden />
+            <Brick3D tone={t} w={2} d={2} scale={12} className="h-7 w-auto flex-none" />
             <span className="text-sm font-semibold">{m}</span>
             <span className="ml-auto truncate text-[12px] text-muted-foreground">{s}</span>
           </div>
@@ -292,10 +310,7 @@ function GameCard({ g }: { g: Game }) {
   return (
     <article className="w-[300px] rounded-[12px] bg-surface p-5 shadow-[0_10px_30px_-20px_rgba(46,49,66,0.35)] ring-1 ring-line transition-transform duration-200 hover:-translate-y-1">
       <div className="flex items-center justify-between">
-        <span className={cn("relative mt-1 size-10 rounded-[7px]", brick[modeTone[g.mode]])} aria-hidden>
-          <span className="absolute -top-[5px] left-[7px] h-[6px] w-[9px] rounded-t-[2px] bg-inherit" />
-          <span className="absolute -top-[5px] right-[7px] h-[6px] w-[9px] rounded-t-[2px] bg-inherit" />
-        </span>
+<Brick3D tone={modeTone[g.mode]} w={2} d={2} scale={18} yaw={g.mode === "duo" ? 24 : -24} className="h-12 w-auto" />
         <span className={`tf-chip tf-chip--${g.mode}`}>{g.mode}</span>
       </div>
       <h3 className="type-h3 mt-5">{g.name}</h3>
@@ -350,6 +365,23 @@ function Games() {
 
 /* ------------------------------------------------------------------ */
 
+function Playground() {
+  return (
+    <section id="playground" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-28 pb-10 md:pt-36">
+      <SectionHead
+        eyebrow="Playground"
+        title="Go on, stack a few."
+        body="Everything in Tiffin is built from these bricks. Pick a colour, add a brick, drag to turn it and print your name on the base."
+      />
+      <BlurFade inView delay={0.08} className="mt-12">
+        <BrickPlayground />
+      </BlurFade>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
 const board = [
   { rank: 1, name: "Meera", score: 1284 },
   { rank: 2, name: "Kabir", score: 1102 },
@@ -376,7 +408,7 @@ function Rewards() {
                 ] as const
               ).map(([t, b, tone]) => (
                 <div key={t} className="flex gap-4">
-                  <span className={cn("mt-1 size-5 flex-none rounded-[4px]", brick[tone])} aria-hidden />
+                  <Brick3D tone={tone} w={1} d={1} scale={17} className="mt-0.5 h-6 w-auto flex-none" />
                   <div>
                     <dt className="font-semibold">{t}</dt>
                     <dd className="mt-0.5 text-muted-foreground">{b}</dd>
@@ -580,18 +612,23 @@ function ClosingCta() {
             aria-hidden
           />
           <div className="relative">
-            <Mark className="mx-auto size-14" />
+            <BrickScene
+              className="mx-auto h-28 w-auto"
+              camera={{ scale: 22 }}
+              bricks={[
+                { w: 4, d: 2, tone: "coral" },
+                { w: 4, d: 2, tone: "yellow", y: 1.2 },
+                { w: 4, d: 2, tone: "blue", y: 2.4 },
+              ]}
+            />
             <h2 className="type-display mx-auto mt-8 max-w-3xl text-balance">Turn the wait into the best bit.</h2>
             <p className="mx-auto mt-6 max-w-md text-lg leading-7 text-muted-foreground">
               Free for guests, always. Setting up your cafe takes ten minutes.
             </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-3">
-              <a href={pilotHref} className="tf-btn tf-btn--lg tf-btn--studs">
-                <Studs />
-                Bring Tiffin to your cafe
-              </a>
-              <a href="#top" className="tf-btn tf-btn--ghost tf-btn--lg">
-                Play a round first
+            <div className="mt-10 flex flex-col items-center gap-4">
+              <BrickButton3D href={pilotHref} label="Bring Tiffin to your cafe" className="w-[min(100%,380px)]" />
+              <a href="#top" className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-ink hover:underline">
+                or play a round first
               </a>
             </div>
           </div>
@@ -650,6 +687,7 @@ export default function Home() {
         <GameStrip />
         <HowItWorks />
         <Games />
+        <Playground />
         <Rewards />
         <ForCafes />
         <ClosingCta />

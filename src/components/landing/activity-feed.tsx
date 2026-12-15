@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useInView } from "motion/react";
 
+import { Brick3D } from "@/components/bricks/brick-scene";
 import { AnimatedList } from "@/components/ui/animated-list";
 
 type Item = { tone: "blue" | "yellow" | "coral"; title: string; meta: string; gain?: string };
@@ -15,16 +16,11 @@ const items: Item[] = [
   { tone: "blue", title: "Daily Brick solved in 4 moves", meta: "Table 7 · 3 min ago", gain: "+8" },
 ];
 
-const toneClass = {
-  blue: "bg-blue shadow-[inset_0_-3px_0_0_var(--brick-blue-deep)]",
-  yellow: "bg-yellow shadow-[inset_0_-3px_0_0_var(--brick-yellow-deep)]",
-  coral: "bg-coral shadow-[inset_0_-3px_0_0_var(--brick-coral-deep)]",
-};
 
 function Row({ tone, title, meta, gain }: Item) {
   return (
     <div className="flex w-full items-center gap-3 rounded-[10px] bg-surface px-3.5 py-3 ring-1 ring-line shadow-[0_8px_24px_-16px_rgba(46,49,66,0.35)]">
-      <span className={`size-9 flex-none rounded-[6px] ${toneClass[tone]}`} aria-hidden />
+      <Brick3D tone={tone} w={2} d={2} scale={13} className="h-9 w-auto flex-none" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{title}</p>
         <p className="truncate text-[13px] text-muted-foreground">{meta}</p>

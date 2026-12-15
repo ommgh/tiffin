@@ -594,3 +594,54 @@ body {
     animation-delay: -3s;
   }
 }
+
+/* 3D bricks (SVG, see src/components/bricks) */
+@keyframes tf-drop {
+  0% {
+    transform: translateY(-140px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.tf-drop {
+  animation: tf-drop 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.tf-brick-btn > svg {
+  transition:
+    transform var(--snap-ms) ease-out,
+    filter var(--snap-ms) ease-out;
+}
+.tf-brick-btn:hover > svg {
+  transform: translateY(-4px);
+  filter: drop-shadow(0 14px 18px rgba(28, 76, 188, 0.25));
+}
+.tf-brick-btn:active > svg {
+  transform: translateY(3px);
+  transition-duration: var(--press-ms);
+  filter: none;
+}
+.tf-brick-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+@keyframes tf-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-10px) rotate(var(--tilt, 0deg));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tf-bob {
+    animation: tf-bob 7s ease-in-out infinite;
+  }
+}
