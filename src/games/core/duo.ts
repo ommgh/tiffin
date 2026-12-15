@@ -21,6 +21,11 @@ export class TwinLabel {
   readonly root = new Container();
   readonly a: Text;
   readonly b: Text;
+  readonly boxA = new Container();
+  readonly boxB = new Container();
+  private ga = new Graphics();
+  private gb = new Graphics();
+  private back: [number, number] | null = null;
 
   constructor(ctx: ViewContext, size: number, weight: "600" | "700" = "700") {
     const style = { fontFamily: ctx.font, fontSize: size, fontWeight: weight, fill: ctx.ink, letterSpacing: -size / 30, align: "center" as const };
@@ -28,19 +33,42 @@ export class TwinLabel {
     this.b = new Text({ text: "", style });
     this.a.anchor.set(0.5);
     this.b.anchor.set(0.5);
-    this.b.rotation = Math.PI;
-    this.root.addChild(this.a, this.b);
+    this.boxA.addChild(this.ga, this.a);
+    this.boxB.addChild(this.gb, this.b);
+    this.boxB.rotation = Math.PI;
+    this.root.addChild(this.boxA, this.boxB);
+  }
+
+  /** Put a soft backing behind each copy, so a line drawn under the label never cuts through the words. */
+  backing(a: number | null, b = a) {
+    this.back = a === null || b === null ? null : [a, b];
+    this.redraw();
+  }
+
+  private redraw() {
+    for (const [g, t, i] of [
+      [this.ga, this.a, 0],
+      [this.gb, this.b, 1],
+    ] as const) {
+      g.clear();
+      if (this.back === null || !t.text) continue;
+      const px = 12;
+      const py = 6;
+      g.roundRect(-t.width / 2 - px, -t.height / 2 - py, t.width + px * 2, t.height + py * 2, 6).fill({ color: this.back[i] });
+    }
   }
 
   /** gap is the distance of each copy from the centre line */
   place(w: number, h: number, gap: number) {
-    this.a.position.set(w / 2, h / 2 + gap);
-    this.b.position.set(w / 2, h / 2 - gap);
+    this.boxA.position.set(w / 2, h / 2 + gap);
+    this.boxB.position.set(w / 2, h / 2 - gap);
   }
 
   set(textA: string, textB = textA) {
+    if (this.a.text === textA && this.b.text === textB) return;
     this.a.text = textA;
     this.b.text = textB;
+    this.redraw();
   }
 
   set alpha(v: number) {

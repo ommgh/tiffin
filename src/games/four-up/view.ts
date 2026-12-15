@@ -12,12 +12,14 @@ import { COLS, ROWS, type FourEvent, type FourUpSim } from "./sim";
 
 /** A brick seen from the front: the face, a light top edge, a darker right side and a stud on top. */
 function drawFrontBrick(g: Graphics, x: number, y: number, s: number, tone: { face: string; deep: string }, alpha = 1) {
-  const studW = s * 0.42;
-  const studH = s * 0.12;
+  const studW = s * 0.5;
+  const studH = s * 0.13;
   const side = Math.max(2, s * 0.09);
   const r = Math.min(4, s * 0.08);
-  g.roundRect(x + (s - studW) / 2, y - studH + 1, studW, studH + 2, 2).fill({ color: hex(mix(tone.face, "#ffffff", 0.18)), alpha });
-  g.rect(x + (s - studW) / 2 + studW * 0.62, y - studH + 1, studW * 0.38, studH + 1).fill({ color: hex(mix(tone.face, tone.deep, 0.5)), alpha });
+  const sx = x + (s - side - studW) / 2;
+  g.roundRect(sx, y - studH + 1, studW, studH + 2, 2).fill({ color: hex(mix(tone.face, "#ffffff", 0.12)), alpha });
+  g.rect(sx + studW - side * 0.8, y - studH + 1, side * 0.8, studH + 1).fill({ color: hex(mix(tone.face, tone.deep, 0.6)), alpha });
+  g.rect(sx + 2, y - studH + 2, studW * 0.5, Math.max(1, s * 0.03)).fill({ color: 0xffffff, alpha: 0.5 * alpha });
   g.roundRect(x + 1, y + 1, s - 2, s - 2, r).fill({ color: hex(tone.deep), alpha });
   g.roundRect(x + 1, y + 1, s - 2 - side, s - 2, r).fill({ color: hex(tone.face), alpha });
   g.rect(x + r + 1, y + 2.5, s - 2 * r - 2 - side, Math.max(1.5, s * 0.05)).fill({ color: 0xffffff, alpha: 0.45 * alpha });

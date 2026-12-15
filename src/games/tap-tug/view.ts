@@ -31,8 +31,11 @@ export class TapTugView implements GameView<TapTugSim, TugEvent> {
     this.big = new TwinLabel(ctx, 56);
     this.tapHere = new TwinLabel(ctx, 20, "600");
     this.tapHere.set("Tap your half as fast as you can");
-    this.tapHere.alpha = 0.55;
-    ctx.stage.addChild(this.bg, this.tapHere.root, this.rope, this.hud, this.fx, this.big.root);
+    this.tapHere.a.alpha = this.tapHere.b.alpha = 0.6;
+    const [ta, tb] = tints(ctx.dark);
+    this.tapHere.backing(ta, tb);
+    this.big.backing(ta, tb);
+    ctx.stage.addChild(this.bg, this.rope, this.hud, this.tapHere.root, this.fx, this.big.root);
     ctx.app.stage.on("pointerdown", this.onDown);
     ctx.sound.preload(["tug-tap", "countdown-tick", "countdown-go", "win", "lose"]);
   }
@@ -101,9 +104,9 @@ export class TapTugView implements GameView<TapTugSim, TugEvent> {
   }
 
   private pop() {
-    gsap.killTweensOf([this.big.a.scale, this.big.b.scale, this.big]);
+    gsap.killTweensOf([this.big.boxA.scale, this.big.boxB.scale, this.big]);
     this.big.alpha = 1;
-    for (const t of [this.big.a, this.big.b]) {
+    for (const t of [this.big.boxA, this.big.boxB]) {
       t.scale.set(0.5);
       gsap.to(t.scale, { x: 1, y: 1, duration: 0.28, ease: "back.out(3)" });
     }
@@ -166,7 +169,7 @@ export class TapTugView implements GameView<TapTugSim, TugEvent> {
 
   destroy() {
     this.ctx.app.stage.off("pointerdown", this.onDown);
-    gsap.killTweensOf([this.big, this.big.a.scale, this.big.b.scale]);
+    gsap.killTweensOf([this.big, this.big.boxA.scale, this.big.boxB.scale]);
     for (const o of [this.bg, this.rope, this.hud]) o.destroy();
     this.fx.destroy({ children: true });
     this.big.root.destroy({ children: true });
