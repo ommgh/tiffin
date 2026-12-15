@@ -6,6 +6,7 @@ import { TimberSim } from "../src/games/timber/sim";
 import { BlockFitSim, N } from "../src/games/block-fit/sim";
 import { TapTugSim } from "../src/games/tap-tug/sim";
 import { QuickDrawSim } from "../src/games/quick-draw/sim";
+import { FourUpSim } from "../src/games/four-up/sim";
 
 type Bot = (sim: Sim, tick: number, seed: number) => LoggedInput | null;
 const cases: { name: string; make: () => Sim; bot: Bot }[] = [
@@ -60,6 +61,11 @@ const cases: { name: string; make: () => Sim; bot: Bot }[] = [
       if (s.phase === "wait" && s.phaseTick === 40 && (seed + s.round) % 5 === 0) return { k: "tap", p: 1, t };
       return null;
     },
+  },
+  {
+    name: "four-up",
+    make: () => new FourUpSim(),
+    bot: (_sim: Sim, t: number, seed: number) => (t % 10 === 3 ? { k: "drop", a: (t * 7 + seed * 3 + (t >> 4)) % 7, t } : null),
   },
 ];
 

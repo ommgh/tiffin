@@ -8,6 +8,7 @@ export const loaders: Record<string, () => Promise<{ default: GameModule }>> = {
   "daily-brick": () => import("./daily-brick") as Promise<{ default: GameModule }>,
   "tap-tug": () => import("./tap-tug") as Promise<{ default: GameModule }>,
   "quick-draw": () => import("./quick-draw") as Promise<{ default: GameModule }>,
+  "four-up": () => import("./four-up") as Promise<{ default: GameModule }>,
 };
 
 export const isPlayable = (id: string) => id in loaders;

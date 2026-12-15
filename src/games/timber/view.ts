@@ -19,7 +19,9 @@ const TRUNK_TONES = [TONES.yellow, { face: "#ffc24d", deep: "#dd9a2c" }];
 type Tone = { face: string; deep: string };
 
 function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, t: Tone, studs = false): Box {
-  return { x0, x1, y0, y1, z0, z1, face: t.face, deep: t.deep, studs, studOrigin: [0.5, 0.5] };
+  // whole-stud grid: the trunk is 2x2 studs centred on 0, plates are one stud deep centred on z 0
+  const oz = z1 - z0 < 1.5 ? 0.5 : 0;
+  return { x0, x1, y0, y1, z0, z1, face: t.face, deep: t.deep, studs, studOrigin: [0, oz] };
 }
 
 export class TimberView implements GameView<TimberSim, TimberEvent> {
