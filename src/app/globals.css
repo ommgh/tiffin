@@ -643,3 +643,107 @@ body {
       linear-gradient(180deg, #16233f 0%, #151b29 50%, #121316 100%);
   }
 }
+
+/* ------------------------------------------------------------------
+   Player app
+   ------------------------------------------------------------------ */
+.tf-player {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tf-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 28rem;
+  padding: max(env(safe-area-inset-top), 12px) 16px max(env(safe-area-inset-bottom), 24px);
+}
+.tf-game-tile {
+  display: grid;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--lift);
+  overflow: hidden;
+  transition: transform var(--snap-ms) ease-out;
+}
+.tf-game-tile:active {
+  transform: translateY(2px) scale(0.99);
+}
+.tf-game-tile__art {
+  display: grid;
+  place-items: center;
+  height: 96px;
+  padding: 10px;
+}
+.tf-game-tile__art--blue {
+  background: var(--tint-blue);
+}
+.tf-game-tile__art--coral {
+  background: var(--tint-coral);
+}
+.tf-game-tile__art--yellow {
+  background: var(--tint-yellow);
+}
+.tf-backdrop-sky {
+  background:
+    radial-gradient(120% 50% at 50% 108%, #ffe9b8 0%, transparent 60%),
+    linear-gradient(180deg, #bcd5ff 0%, #dde9ff 45%, #f6f4ef 100%);
+}
+.tf-backdrop-plain {
+  background: var(--ground);
+}
+.tf-backdrop-table {
+  background:
+    radial-gradient(90% 60% at 50% 50%, var(--surface) 0%, var(--ground) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  .tf-backdrop-sky {
+    background:
+      radial-gradient(120% 50% at 50% 108%, #3a3120 0%, transparent 60%),
+      linear-gradient(180deg, #13203b 0%, #161c2b 50%, #121316 100%);
+  }
+}
+@keyframes tf-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes tf-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes tf-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tf-pop {
+    animation: tf-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .tf-rise {
+    animation: tf-rise 320ms ease-out both;
+  }
+  .tf-bump {
+    animation: tf-bump 220ms ease-out;
+  }
+}

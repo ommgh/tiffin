@@ -1,0 +1,8 @@
+import type { GameModule } from "./core/types";
+
+/** Each game loads on demand, so the home screen stays light. */
+export const loaders: Record<string, () => Promise<{ default: GameModule }>> = {
+  "brick-stack": () => import("./brick-stack") as Promise<{ default: GameModule }>,
+};
+
+export const isPlayable = (id: string) => id in loaders;
