@@ -1,9 +1,28 @@
+import { Activity, Check, ShieldCheck, SlidersHorizontal } from "lucide-react";
+
 import { BrickStack } from "@/components/brick-stack";
+import { ActivityFeed } from "@/components/landing/activity-feed";
+import { FakeQr } from "@/components/landing/fake-qr";
+import { GlowCard } from "@/components/landing/glow-card";
+import { Phone } from "@/components/landing/phone";
 import { Logo, Mark } from "@/components/logo";
-import { games, modeArt } from "@/lib/games";
+import RotatingText from "@/components/RotatingText";
+import { BlurFade } from "@/components/ui/blur-fade";
+import { DotPattern } from "@/components/ui/dot-pattern";
+import { Marquee } from "@/components/ui/marquee";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { games, type Game } from "@/lib/games";
 import { site } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 const pilotHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent("Tiffin for my cafe")}`;
+
+const brick = {
+  blue: "bg-blue shadow-[inset_0_-3px_0_0_var(--brick-blue-deep)]",
+  yellow: "bg-yellow shadow-[inset_0_-3px_0_0_var(--brick-yellow-deep)]",
+  coral: "bg-coral shadow-[inset_0_-3px_0_0_var(--brick-coral-deep)]",
+} as const;
+const modeTone = { solo: "blue", duo: "coral", group: "yellow" } as const;
 
 function Studs() {
   return (
@@ -16,23 +35,48 @@ function Studs() {
 }
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <span className="tf-eyebrow">{children}</span>;
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-surface/70 px-3 py-1 text-[13px] font-medium text-muted-foreground ring-1 ring-line backdrop-blur">
+      <span className="size-1.5 rounded-full bg-coral" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+function SectionHead({
+  eyebrow,
+  title,
+  body,
+  center,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  body?: React.ReactNode;
+  center?: boolean;
+}) {
+  return (
+    <BlurFade inView className={cn("max-w-2xl", center && "mx-auto text-center")}>
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2 className="type-h1 mt-5 text-balance">{title}</h2>
+      {body && <p className="mt-4 text-lg leading-7 text-pretty text-muted-foreground">{body}</p>}
+    </BlurFade>
+  );
 }
 
 /* ------------------------------------------------------------------ */
 
 function Nav() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-ground/85 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
-        <a href="#top" className="text-[26px]" aria-label="Tiffin home">
+    <header className="sticky top-3 z-40 px-3">
+      <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-6 rounded-[14px] bg-surface/75 pr-2 pl-4 shadow-[0_10px_30px_-18px_rgba(46,49,66,0.35)] ring-1 ring-line/80 backdrop-blur-xl">
+        <a href="#top" className="text-[22px]" aria-label="Tiffin home">
           <Logo />
         </a>
-        <div className="hidden items-center gap-7 text-sm font-medium text-muted md:flex">
-          <a className="hover:text-ink" href="#how">How it works</a>
-          <a className="hover:text-ink" href="#games">Games</a>
-          <a className="hover:text-ink" href="#rewards">Rewards</a>
-          <a className="hover:text-ink" href="#cafes">For cafes</a>
+        <div className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
+          <a className="transition-colors hover:text-ink" href="#how">How it works</a>
+          <a className="transition-colors hover:text-ink" href="#games">Games</a>
+          <a className="transition-colors hover:text-ink" href="#rewards">Rewards</a>
+          <a className="transition-colors hover:text-ink" href="#cafes">For cafes</a>
         </div>
         <a href="#cafes" className="tf-btn tf-btn--sm">
           Get Tiffin
@@ -42,104 +86,201 @@ function Nav() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+
 function Hero() {
   return (
-    <section id="top" className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 md:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-      <div>
-        <Eyebrow>Table games for cafes</Eyebrow>
-        <h1 className="type-display mt-6">
-          Small games
-          <br />
-          between bites.
-        </h1>
-        <p className="mt-6 max-w-[34rem] text-lg leading-7 text-muted">
-          Scan the QR on your table and play a quick game alone, against a friend or with the whole
-          table. Good runs earn <strong className="font-semibold text-ink">studs</strong> that the
-          cafe swaps for real treats.
-        </p>
-        <div className="mt-9 flex flex-wrap items-center gap-4">
-          <a href="#cafes" className="tf-btn tf-btn--lg tf-btn--studs">
-            <Studs />
-            Bring Tiffin to your cafe
-          </a>
-          <a href="#games" className="tf-btn tf-btn--ghost tf-btn--lg">
-            See the games
-          </a>
+    <section id="top" className="relative scroll-mt-24">
+      <DotPattern
+        width={22}
+        height={22}
+        cr={1.1}
+        className="text-ink/[0.13] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_35%,black_30%,transparent_75%)]"
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pt-16 pb-10 md:pt-24 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+        <div>
+          <BlurFade delay={0.05}>
+            <Eyebrow>Table games for cafes and restaurants</Eyebrow>
+          </BlurFade>
+          <BlurFade delay={0.12}>
+            <h1 className="type-display mt-7">
+              Small games
+              <span className="mt-1 flex flex-wrap items-baseline gap-x-[0.22em]">
+                between
+                <RotatingText
+                  texts={["bites.", "sips.", "orders.", "courses."]}
+                  highlight
+                  highlightColor="#ffd16b"
+                  effect="blur"
+                  rotationInterval={2600}
+                  transition={{ type: "tween", duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                  staggerDuration={0.02}
+                  mainClassName="!rounded-[0.12em] shadow-[var(--lip-yellow)] !pb-[0.16em]"
+                />
+              </span>
+            </h1>
+          </BlurFade>
+          <BlurFade delay={0.2}>
+            <p className="mt-7 max-w-[32rem] text-lg leading-7 text-pretty text-muted-foreground">
+              Scan the QR on your table and play a quick game alone, against a friend or with the whole
+              table. Good runs earn <span className="font-semibold text-ink">studs</span> that the cafe swaps
+              for real treats.
+            </p>
+          </BlurFade>
+          <BlurFade delay={0.28}>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <a href="#cafes" className="tf-btn tf-btn--lg tf-btn--studs">
+                <Studs />
+                Bring Tiffin to your cafe
+              </a>
+              <a href="#games" className="tf-btn tf-btn--ghost tf-btn--lg">
+                See the games
+              </a>
+            </div>
+            <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              {["No app to install", "Free to play", "Rounds under 3 minutes"].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <Check className="size-4 text-positive" strokeWidth={2} aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </BlurFade>
         </div>
-        <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-          <li className="flex items-center gap-2"><Dot tone="blue" />No app to install</li>
-          <li className="flex items-center gap-2"><Dot tone="yellow" />Free to play</li>
-          <li className="flex items-center gap-2"><Dot tone="coral" />Rounds under 3 minutes</li>
-        </ul>
-      </div>
 
-      <div className="relative">
-        <BrickStack />
-        <p className="mt-3 text-center text-xs text-muted">Go on, it&apos;s a real game. Your food isn&apos;t here yet.</p>
+        <BlurFade delay={0.25} className="relative mx-auto w-full max-w-[340px]">
+          <div
+            className="absolute -inset-x-16 -inset-y-10 -z-10 rounded-full bg-[radial-gradient(closest-side,var(--tint-blue),transparent)] opacity-90"
+            aria-hidden
+          />
+          <Phone className="h-[600px]">
+            <BrickStack />
+          </Phone>
+          <div className="tf-float absolute top-40 -left-6 hidden rounded-[12px] bg-surface/90 px-3.5 py-2.5 shadow-[0_14px_34px_-16px_rgba(46,49,66,0.45)] ring-1 ring-line backdrop-blur sm:block lg:-left-20">
+            <p className="text-[13px] text-muted-foreground">New best</p>
+            <p className="flex items-center gap-1.5 text-[15px] font-semibold">
+              <i className="tf-stud" aria-hidden /> +15 studs
+            </p>
+          </div>
+          <div className="tf-float tf-float--late absolute -right-4 bottom-4 hidden rounded-[12px] bg-surface/90 p-3 shadow-[0_14px_34px_-16px_rgba(46,49,66,0.45)] ring-1 ring-line backdrop-blur sm:block lg:-right-16">
+            <p className="mb-2 text-[13px] text-muted-foreground">Join table</p>
+            <div className="flex gap-1.5 font-mono text-lg font-semibold">
+              {"BUNS".split("").map((c) => (
+                <span key={c} className="grid h-9 w-8 place-items-center rounded-[5px] bg-sunken shadow-[inset_0_-2px_0_0_var(--line)]">
+                  {c}
+                </span>
+              ))}
+            </div>
+          </div>
+        </BlurFade>
       </div>
     </section>
   );
 }
 
-function Dot({ tone }: { tone: "blue" | "yellow" | "coral" }) {
-  const map = { blue: "bg-blue", yellow: "bg-yellow", coral: "bg-coral" } as const;
-  return <span className={`inline-block size-2.5 rounded-[2px] ${map[tone]}`} aria-hidden />;
+/* ------------------------------------------------------------------ */
+
+function GameStrip() {
+  return (
+    <div className="relative mx-auto max-w-6xl px-5 pt-6 pb-4">
+      <p className="text-center text-[13px] font-medium text-muted-foreground">On the menu at launch</p>
+      <Marquee className="tf-fade-x mt-3 [--duration:38s] [--gap:0.75rem]" pauseOnHover>
+        {games.map((g) => (
+          <span
+            key={g.name}
+            className="inline-flex items-center gap-2 rounded-full bg-surface/70 py-1.5 pr-3.5 pl-2 text-sm font-medium ring-1 ring-line"
+          >
+            <span className={cn("size-3.5 rounded-[3px]", brick[modeTone[g.mode]])} aria-hidden />
+            {g.name}
+          </span>
+        ))}
+      </Marquee>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ */
 
 const steps = [
   {
-    n: "1",
-    tone: "blue",
+    n: "01",
     title: "Scan the table QR",
-    body: "Your phone's camera opens Tiffin in the browser. Play as a guest right away and sign up only when you want to keep your studs.",
+    body: "The phone camera opens Tiffin in the browser. Play as a guest, and sign up only to keep your studs.",
+    art: (
+      <div className="relative flex items-center gap-4 rounded-[10px] bg-surface p-4 shadow-[0_10px_30px_-18px_rgba(46,49,66,0.4)] ring-1 ring-line">
+        <FakeQr size={84} />
+        <div>
+          <Mark className="size-6" />
+          <p className="mt-2 text-sm font-semibold">Table 7</p>
+          <p className="text-[13px] text-muted-foreground">Scan to play</p>
+        </div>
+      </div>
+    ),
   },
   {
-    n: "2",
-    tone: "yellow",
+    n: "02",
     title: "Play while you wait",
-    body: "Rounds last one to three minutes. Go solo, take on the person opposite, or put the whole table in one room with a 4-letter code.",
+    body: "Rounds last one to three minutes. Go solo, take on the person opposite, or put the whole table in one room.",
+    art: (
+      <div className="grid w-full max-w-[240px] gap-2">
+        {(
+          [
+            ["Solo", "blue", "Beat your best"],
+            ["Duo", "coral", "One phone, two thumbs"],
+            ["Table", "yellow", "Everyone joins BUNS"],
+          ] as const
+        ).map(([m, t, s]) => (
+          <div key={m} className="flex items-center gap-3 rounded-[8px] bg-surface px-3 py-2 ring-1 ring-line">
+            <span className={cn("size-6 flex-none rounded-[5px]", brick[t])} aria-hidden />
+            <span className="text-sm font-semibold">{m}</span>
+            <span className="ml-auto truncate text-[12px] text-muted-foreground">{s}</span>
+          </div>
+        ))}
+      </div>
+    ),
   },
   {
-    n: "3",
-    tone: "coral",
+    n: "03",
     title: "Swap studs for treats",
-    body: "Runs, new bests and repeat visits earn studs at that cafe. Spend them on a cookie, a coffee or a side, confirmed by staff with a code.",
+    body: "Runs, new bests and repeat visits earn studs at that cafe. Staff confirm the treat with a 4-digit code.",
+    art: (
+      <div className="text-center">
+        <div className="flex justify-center gap-2 font-mono text-2xl font-semibold">
+          {"4821".split("").map((c) => (
+            <span key={c} className="grid h-[52px] w-[44px] place-items-center rounded-[5px] bg-surface shadow-[inset_0_-3px_0_0_var(--line)] ring-1 ring-line">
+              {c}
+            </span>
+          ))}
+        </div>
+        <p className="mt-3 text-[13px] text-muted-foreground">Free cold coffee · show to staff</p>
+      </div>
+    ),
   },
-] as const;
+];
 
 function HowItWorks() {
   return (
-    <section id="how" className="scroll-mt-20 border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl px-5 py-20 md:py-28">
-        <Eyebrow>How it works</Eyebrow>
-        <h2 className="type-h1 mt-5 text-balance max-w-2xl">Scan. Play. Snack.</h2>
-        <ol className="mt-12 grid gap-5 md:grid-cols-3">
-          {steps.map((s) => (
-            <li key={s.n} className="rounded-[var(--radius-md)] bg-ground p-6">
-              <span
-                className={`relative mt-2 inline-grid size-12 place-items-center rounded-[var(--radius-xs)] text-xl font-bold text-[#141519] tf-num ${
-                  s.tone === "blue"
-                    ? "bg-blue shadow-[inset_0_-4px_0_0_var(--brick-blue-deep)]"
-                    : s.tone === "yellow"
-                      ? "bg-yellow shadow-[inset_0_-4px_0_0_var(--brick-yellow-deep)]"
-                      : "bg-coral shadow-[inset_0_-4px_0_0_var(--brick-coral-deep)]"
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className={`absolute -top-1.5 left-1/2 h-2 w-4 -translate-x-1/2 rounded-t-[3px] ${
-                    s.tone === "blue" ? "bg-blue" : s.tone === "yellow" ? "bg-yellow" : "bg-coral"
-                  }`}
-                />
-                {s.n}
-              </span>
-              <h3 className="type-h3 mt-6">{s.title}</h3>
-              <p className="mt-2 leading-6 text-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
+    <section id="how" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-28 pb-10 md:pt-36">
+      <SectionHead
+        eyebrow="How it works"
+        title="Scan. Play. Snack."
+        body="Nothing to download and nothing to sign before the first game. The whole thing fits inside the wait for a coffee."
+      />
+      <div className="mt-14 grid gap-5 md:grid-cols-3">
+        {steps.map((s, i) => (
+          <BlurFade key={s.n} inView delay={0.06 * i}>
+            <GlowCard className="h-full" inner="flex flex-col">
+              <div className="grid h-48 place-items-center bg-[linear-gradient(180deg,var(--ground),transparent)] px-6">
+                {s.art}
+              </div>
+              <div className="px-6 pt-2 pb-6">
+                <span className="font-mono text-xs text-muted-foreground">{s.n}</span>
+                <h3 className="type-h3 mt-1.5">{s.title}</h3>
+                <p className="mt-2 leading-6 text-muted-foreground">{s.body}</p>
+              </div>
+            </GlowCard>
+          </BlurFade>
+        ))}
       </div>
     </section>
   );
@@ -147,76 +288,61 @@ function HowItWorks() {
 
 /* ------------------------------------------------------------------ */
 
-/** Three white bricks stacked on the right of a game tile, offset per game. */
-function TileBricks({ seed }: { seed: number }) {
-  const widths = [
-    [44, 64, 52],
-    [60, 40, 72],
-    [36, 56, 44],
-  ][seed % 3];
+function GameCard({ g }: { g: Game }) {
   return (
-    <span className="absolute right-4 bottom-[6px] flex flex-col items-end gap-[3px]" aria-hidden>
-      {widths.map((w, k) => (
-        <i
-          key={k}
-          className="block h-[14px] rounded-[3px] bg-white/35 shadow-[inset_0_-3px_0_0_rgba(0,0,0,0.10)]"
-          style={{ width: w, marginRight: k === 1 ? (seed % 2 ? 10 : -6) : 0 }}
-        />
-      ))}
-    </span>
+    <article className="w-[300px] rounded-[12px] bg-surface p-5 shadow-[0_10px_30px_-20px_rgba(46,49,66,0.35)] ring-1 ring-line transition-transform duration-200 hover:-translate-y-1">
+      <div className="flex items-center justify-between">
+        <span className={cn("relative mt-1 size-10 rounded-[7px]", brick[modeTone[g.mode]])} aria-hidden>
+          <span className="absolute -top-[5px] left-[7px] h-[6px] w-[9px] rounded-t-[2px] bg-inherit" />
+          <span className="absolute -top-[5px] right-[7px] h-[6px] w-[9px] rounded-t-[2px] bg-inherit" />
+        </span>
+        <span className={`tf-chip tf-chip--${g.mode}`}>{g.mode}</span>
+      </div>
+      <h3 className="type-h3 mt-5">{g.name}</h3>
+      <p className="mt-1.5 text-[15px] leading-6 text-muted-foreground">{g.blurb}</p>
+      <p className="mt-4 text-[13px] font-medium text-muted-foreground">{g.players}</p>
+    </article>
   );
 }
 
 function Games() {
+  const half = Math.ceil(games.length / 2);
   return (
-    <section id="games" className="scroll-mt-20 mx-auto max-w-6xl px-5 py-20 md:py-28">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <Eyebrow>Games</Eyebrow>
-          <h2 className="type-h1 mt-5 text-balance max-w-2xl">Nine games to start. All one-thumb, all quick.</h2>
-        </div>
-        <div className="flex gap-2">
-          <span className="tf-chip tf-chip--solo">Solo</span>
-          <span className="tf-chip tf-chip--duo">Duo</span>
-          <span className="tf-chip tf-chip--group">Group</span>
-        </div>
+    <section id="games" className="relative scroll-mt-24 pt-28 pb-10 md:pt-36">
+      <div className="mx-auto max-w-6xl px-5">
+        <SectionHead
+          eyebrow="Games"
+          title="Nine games on the menu. All one-thumb, all quick."
+          body="Short score-chasers for one, head-to-heads for two, and party games for the whole table."
+        />
       </div>
-
-      <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {games.map((g, i) => (
-          <li key={g.name} className="tf-tile">
-            <div className={`tf-tile__art tf-tile__art--${modeArt[g.mode]}`}>
-              <span className="tf-tile__studs" aria-hidden>
-                <i />
-                <i />
-                <i />
-              </span>
-              <TileBricks seed={i} />
+      <BlurFade inView className="mt-12 grid gap-1">
+        <Marquee pauseOnHover className="tf-fade-x py-3 [--duration:60s] [--gap:1.25rem]">
+          {games.slice(0, half).map((g) => (
+            <GameCard key={g.name} g={g} />
+          ))}
+        </Marquee>
+        <Marquee reverse pauseOnHover className="tf-fade-x py-3 [--duration:60s] [--gap:1.25rem]">
+          {games.slice(half).map((g) => (
+            <GameCard key={g.name} g={g} />
+          ))}
+        </Marquee>
+      </BlurFade>
+      <div className="mx-auto mt-10 max-w-6xl px-5">
+        <BlurFade inView>
+          <div className="flex flex-col items-start justify-between gap-6 rounded-[14px] bg-[linear-gradient(110deg,var(--tint-yellow),transparent_75%)] p-6 ring-1 ring-line md:flex-row md:items-center md:p-8">
+            <div className="max-w-xl">
+              <span className="tf-chip tf-chip--group">Table Cup</span>
+              <h3 className="type-h2 mt-3 text-balance">Everyone plays the same three games. Top total takes the cup.</h3>
+              <p className="mt-2 text-muted-foreground">Join with the code on the host&apos;s screen. No accounts needed to play along.</p>
             </div>
-            <div className="grid gap-2 p-5">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="type-h3">{g.name}</h3>
-                <span className={`tf-chip tf-chip--${g.mode}`}>{g.mode}</span>
-              </div>
-              <p className="leading-6 text-muted">{g.blurb}</p>
-              <p className="text-sm text-muted">{g.players}</p>
+            <div className="tf-code" aria-label="Room code BUNS">
+              {"BUNS".split("").map((c) => (
+                <span key={c}>{c}</span>
+              ))}
             </div>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-6 grid items-center gap-6 rounded-[var(--radius-md)] bg-tint-yellow p-6 md:grid-cols-[1fr_auto] md:p-8">
-        <div>
-          <span className="tf-chip tf-chip--group">Table Cup</span>
-          <h3 className="type-h2 mt-3">Everyone plays the same three games. Top total takes the cup.</h3>
-          <p className="mt-2 text-muted">Join with the room code on the host&apos;s screen. No accounts needed to play along.</p>
-        </div>
-        <div className="tf-code" aria-label="Room code BUNS">
-          <span>B</span>
-          <span>U</span>
-          <span>N</span>
-          <span>S</span>
-        </div>
+          </div>
+        </BlurFade>
       </div>
     </section>
   );
@@ -225,83 +351,68 @@ function Games() {
 /* ------------------------------------------------------------------ */
 
 const board = [
-  { rank: 1, name: "Meera", score: "1,284" },
-  { rank: 2, name: "Kabir", score: "1,102" },
-  { rank: 3, name: "You", score: "968", you: true },
-  { rank: 4, name: "Arjun", score: "911" },
+  { rank: 1, name: "Meera", score: 1284 },
+  { rank: 2, name: "Kabir", score: 1102 },
+  { rank: 3, name: "You", score: 968, you: true },
 ];
 
 function Rewards() {
   return (
-    <section id="rewards" className="scroll-mt-20 border-y border-line bg-surface">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 md:py-28 lg:grid-cols-2">
+    <section id="rewards" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-28 pb-10 md:pt-36">
+      <div className="grid items-center gap-16 lg:grid-cols-[1fr_1.05fr]">
         <div>
-          <Eyebrow>Rewards</Eyebrow>
-          <h2 className="type-h1 mt-5 text-balance">Come back, stack up.</h2>
-          <p className="mt-5 max-w-md text-lg leading-7 text-muted">
-            Everyone earns something, not just the person at the top of the board.
-          </p>
-          <ul className="mt-8 grid gap-4">
-            {[
-              ["Studs for every run", "More for a new best. Studs are earned at one cafe and spent there."],
-              ["Weekly streaks", "Visit once a week to grow your stack. Two freezes cover a busy week."],
-              ["Regular, Local, Legend", "Tiers at 3, 10 and 25 visits unlock bigger treats."],
-            ].map(([t, b]) => (
-              <li key={t} className="flex gap-4">
-                <span className="tf-stud mt-1.5" aria-hidden />
-                <div>
-                  <p className="font-semibold">{t}</p>
-                  <p className="text-muted">{b}</p>
+          <SectionHead
+            eyebrow="Rewards"
+            title="Come back, stack up."
+            body="Everyone earns something on every run, not just whoever tops the board."
+          />
+          <BlurFade inView delay={0.08}>
+            <dl className="mt-10 grid gap-6">
+              {(
+                [
+                  ["Studs for every run", "More for a new best. Studs are earned at one cafe and spent there.", "yellow"],
+                  ["Weekly streaks", "Visit once a week to grow your stack. Two freezes cover a busy week.", "coral"],
+                  ["Regular, Local, Legend", "Tiers at 3, 10 and 25 visits unlock bigger treats.", "blue"],
+                ] as const
+              ).map(([t, b, tone]) => (
+                <div key={t} className="flex gap-4">
+                  <span className={cn("mt-1 size-5 flex-none rounded-[4px]", brick[tone])} aria-hidden />
+                  <div>
+                    <dt className="font-semibold">{t}</dt>
+                    <dd className="mt-0.5 text-muted-foreground">{b}</dd>
+                  </div>
                 </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 text-sm text-muted">Studs can&apos;t be bought, sold or cashed out. Play is always free.</p>
+              ))}
+            </dl>
+            <p className="mt-10 text-sm text-muted-foreground">Studs can&apos;t be bought, sold or cashed out. Play is always free.</p>
+          </BlurFade>
         </div>
 
-        <div className="relative grid gap-5 sm:grid-cols-2">
-          <div className="tf-card grid gap-3 p-5 sm:col-span-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-semibold">Free cold coffee</p>
-              <span className="tf-studs">
-                <i className="tf-stud" aria-hidden />
-                <span className="tf-num">120</span>
+        <BlurFade inView delay={0.1} className="relative pb-12 lg:pb-0">
+          <GlowCard inner="p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">Tonight at your cafe</p>
+              <span className="flex items-center gap-1.5 text-[12px] font-medium text-positive">
+                <span className="size-1.5 animate-pulse rounded-full bg-positive" aria-hidden />
+                Live
               </span>
             </div>
-            <div className="tf-progress" aria-hidden>
-              {Array.from({ length: 10 }, (_, i) => (
-                <i key={i} className={i < 7 ? "is-on" : ""} />
-              ))}
+            <div className="relative mt-4 h-[372px] overflow-hidden">
+              <ActivityFeed />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-surface to-transparent" />
             </div>
-            <p className="text-sm text-muted">36 studs to go. About two more visits.</p>
-          </div>
-
-          <div className="tf-card flex items-end gap-5 p-5">
-            <div className="flex w-16 flex-col-reverse gap-1" aria-hidden>
-              <i className="tf-streak__tier is-on" />
-              <i className="tf-streak__tier is-on" />
-              <i className="tf-streak__tier is-on" />
-              <i className="tf-streak__tier is-frozen" />
-              <i className="tf-streak__tier is-on" />
-              <i className="tf-streak__tier" />
-            </div>
-            <div>
-              <p className="tf-num text-[28px] leading-8 font-semibold tracking-[-0.02em]">5 weeks</p>
-              <p className="text-sm text-muted">1 freeze used</p>
-            </div>
-          </div>
-
-          <div className="tf-card p-2">
-            <p className="type-label px-3 pt-2 pb-1 text-muted">Tonight · Brick Stack</p>
+          </GlowCard>
+          <div className="absolute bottom-0 -left-3 w-[250px] rounded-[12px] bg-surface/95 p-2 shadow-[0_20px_40px_-20px_rgba(46,49,66,0.5)] ring-1 ring-line backdrop-blur sm:-left-10 lg:-bottom-10">
+            <p className="type-label px-3 pt-1.5 pb-1 text-muted-foreground">Brick Stack · today</p>
             {board.map((r) => (
-              <div key={r.rank} className={`tf-board__row ${r.you ? "is-you" : ""}`}>
+              <div key={r.rank} className={cn("tf-board__row", r.you && "is-you")}>
                 <span className={r.rank === 1 ? "tf-board__rank tf-board__rank--1" : "tf-board__rank"}>{r.rank}</span>
                 <span className="font-semibold">{r.name}</span>
-                <span className="tf-num font-semibold">{r.score}</span>
+                <NumberTicker value={r.score} className="font-semibold tracking-normal text-ink dark:text-ink" />
               </div>
             ))}
           </div>
-        </div>
+        </BlurFade>
       </div>
     </section>
   );
@@ -309,59 +420,143 @@ function Rewards() {
 
 /* ------------------------------------------------------------------ */
 
-function ForCafes() {
+function Toggle({ on }: { on: boolean }) {
   return (
-    <section id="cafes" className="scroll-mt-20 mx-auto max-w-6xl px-5 py-20 md:py-28">
-      <div className="grid gap-14 lg:grid-cols-[1fr_1.05fr]">
-        <div>
-          <Eyebrow>For cafes and restaurants</Eyebrow>
-          <h2 className="type-h1 mt-5 text-balance">Ten minutes to set up. No hardware.</h2>
-          <p className="mt-5 max-w-md text-lg leading-7 text-muted">
-            Give guests something better to do than wait, and a reason to come back next week.
-          </p>
-          <ol className="mt-10 grid gap-6">
-            {[
-              ["Sign up your venue", "Add your name, hours and how many tables you have."],
-              ["Pick your rewards", "Choose the treats, what each costs in studs and a daily cap, so rewards never run away from you."],
-              ["Print the table cards", "Download a QR card for every table. Guests scan and play."],
-            ].map(([t, b], i) => (
-              <li key={t} className="flex gap-4">
-                <span className="tf-num inline-grid size-8 flex-none place-items-center rounded-[var(--radius-xs)] bg-sunken text-sm font-semibold">
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="font-semibold">{t}</p>
-                  <p className="text-muted">{b}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+    <span className={cn("relative h-5 w-9 flex-none rounded-full", on ? "bg-action" : "bg-sunken ring-1 ring-line")} aria-hidden>
+      <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow-sm", on ? "left-[18px]" : "left-0.5")} />
+    </span>
+  );
+}
 
-        <div className="grid content-start gap-5 sm:grid-cols-2">
-          {[
-            ["You set the rules", "Which games are on, studs per run, rewards and limits. Change them any time."],
-            ["Staff confirm in a second", "A guest shows a 4-digit code. Staff check it and hand over the treat."],
-            ["See what's working", "Visits, plays, regulars and rewards redeemed, week by week."],
-            ["Fair play built in", "Scores are checked on our servers, and studs are capped per visit."],
-          ].map(([t, b], i) => (
-            <div key={t} className="tf-card p-5">
-              <Dot tone={(["blue", "yellow", "coral", "blue"] as const)[i]} />
-              <p className="type-h3 mt-4">{t}</p>
-              <p className="mt-2 leading-6 text-muted">{b}</p>
-            </div>
-          ))}
-          <div className="flex flex-col justify-between gap-5 rounded-[var(--radius-md)] bg-tint-blue p-6 sm:col-span-2 sm:flex-row sm:items-center">
+function ForCafes() {
+  const week = [42, 58, 51, 66, 88, 97, 74];
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  return (
+    <section id="cafes" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-36 pb-10 md:pt-44">
+      <SectionHead
+        eyebrow="For cafes and restaurants"
+        title="Ten minutes to set up. No hardware."
+        body="Sign up, pick your treats and print a QR card for each table. Guests do the rest, and come back next week."
+      />
+
+      <div className="mt-14 grid gap-5 lg:grid-cols-3">
+        <BlurFade inView className="lg:col-span-2">
+          <GlowCard className="h-full" inner="grid gap-8 p-6 md:grid-cols-[1fr_1.1fr] md:p-8">
             <div>
-              <p className="type-h3">The pilot opens in early 2027.</p>
-              <p className="mt-1 text-muted">We&apos;re starting with a handful of cafes. Want a spot?</p>
+              <SlidersHorizontal className="size-5 text-blue-deep" strokeWidth={1.75} aria-hidden />
+              <h3 className="type-h3 mt-4">You set the rules</h3>
+              <p className="mt-2 leading-6 text-muted-foreground">
+                Which games are on, studs per run, the treats on offer and a daily cap, so rewards never run away from
+                you. Change any of it, any time.
+              </p>
             </div>
-            <a href={pilotHref} className="tf-btn tf-btn--studs flex-none">
-              <Studs />
+            <div className="grid content-start gap-2 rounded-[10px] bg-ground/60 p-3 ring-1 ring-line">
+              {(
+                [
+                  ["Brick Stack", true],
+                  ["Imposter", true],
+                  ["Most Likely To", false],
+                ] as const
+              ).map(([label, on]) => (
+                <div key={label} className="flex items-center justify-between rounded-[7px] bg-surface px-3 py-2.5 text-sm ring-1 ring-line">
+                  <span className="font-medium">{label}</span>
+                  <Toggle on={on} />
+                </div>
+              ))}
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <div className="rounded-[7px] bg-surface px-3 py-2.5 ring-1 ring-line">
+                  <p className="text-[12px] text-muted-foreground">Free cold coffee</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold">
+                    <i className="tf-stud" aria-hidden /> 120
+                  </p>
+                </div>
+                <div className="rounded-[7px] bg-surface px-3 py-2.5 ring-1 ring-line">
+                  <p className="text-[12px] text-muted-foreground">Daily cap</p>
+                  <p className="tf-num mt-0.5 text-sm font-semibold">40 treats</p>
+                </div>
+              </div>
+            </div>
+          </GlowCard>
+        </BlurFade>
+
+        <BlurFade inView delay={0.06}>
+          <GlowCard className="h-full" inner="flex flex-col p-6 md:p-8">
+            <ShieldCheck className="size-5 text-coral-deep" strokeWidth={1.75} aria-hidden />
+            <h3 className="type-h3 mt-4">Staff confirm in a second</h3>
+            <p className="mt-2 leading-6 text-muted-foreground">A guest shows a 4-digit code. Staff check it and hand over the treat.</p>
+            <div className="mt-auto flex items-center gap-3 pt-6">
+              <div className="flex gap-1.5 font-mono text-lg font-semibold">
+                {"4821".split("").map((c) => (
+                  <span key={c} className="grid h-10 w-8 place-items-center rounded-[5px] bg-sunken shadow-[inset_0_-2px_0_0_var(--line)]">
+                    {c}
+                  </span>
+                ))}
+              </div>
+              <span className="tf-btn tf-btn--sm ml-auto">Confirm</span>
+            </div>
+          </GlowCard>
+        </BlurFade>
+
+        <BlurFade inView delay={0.04}>
+          <GlowCard className="h-full" inner="flex flex-col p-6 md:p-8">
+            <Activity className="size-5 text-yellow-deep" strokeWidth={1.75} aria-hidden />
+            <h3 className="type-h3 mt-4">See what&apos;s working</h3>
+            <p className="mt-2 leading-6 text-muted-foreground">Visits, plays, regulars and treats redeemed, week by week.</p>
+            <div className="mt-auto pt-6">
+              <div className="flex items-end justify-between gap-1.5" aria-hidden>
+                {week.map((v, i) => (
+                  <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+                    <div className={cn("w-full rounded-[4px]", i === 5 ? brick.blue : "bg-sunken")} style={{ height: `${v * 0.8}px` }} />
+                    <span className="text-[11px] text-muted-foreground">{days[i]}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-[12px] text-muted-foreground">Visits in an example week</p>
+            </div>
+          </GlowCard>
+        </BlurFade>
+
+        <BlurFade inView delay={0.08}>
+          <GlowCard className="h-full" inner="flex flex-col p-6 md:p-8">
+            <Check className="size-5 text-positive" strokeWidth={1.75} aria-hidden />
+            <h3 className="type-h3 mt-4">Fair play built in</h3>
+            <p className="mt-2 leading-6 text-muted-foreground">
+              Scores are checked on our servers and studs are capped per visit, so nobody games their way to free coffee.
+            </p>
+            <div className="mt-auto grid gap-1.5 pt-6 font-mono text-[12px]">
+              {(
+                [
+                  ["Run replayed", "ok"],
+                  ["Seed matches", "ok"],
+                  ["Visit cap", "35 / 40"],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between rounded-[6px] bg-sunken/70 px-3 py-1.5">
+                  <span className="text-muted-foreground">{k}</span>
+                  <span className={v === "ok" ? "text-positive" : "text-ink"}>{v}</span>
+                </div>
+              ))}
+            </div>
+          </GlowCard>
+        </BlurFade>
+
+        <BlurFade inView delay={0.12}>
+          <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-[14px] bg-action p-6 text-white md:p-8">
+            <div
+              className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.22),transparent)]"
+              aria-hidden
+            />
+            <div className="relative">
+              <p className="text-sm font-medium text-white/75">Pilot · early 2027</p>
+              <h3 className="mt-2 text-[22px] leading-7 font-semibold tracking-[-0.02em] text-balance">
+                We&apos;re starting with a handful of cafes. Want a spot?
+              </h3>
+            </div>
+            <a href={pilotHref} className="tf-btn tf-btn--yellow relative self-start">
               Join the pilot
             </a>
           </div>
-        </div>
+        </BlurFade>
       </div>
     </section>
   );
@@ -369,96 +564,90 @@ function ForCafes() {
 
 /* ------------------------------------------------------------------ */
 
-/** A dome of studs, after the globe in the reference brand's closing section. */
-function StudDome() {
-  const cols = 31;
-  const rows = 11;
-  const gap = 28;
-  const r = 9;
-  const w = cols * gap;
-  const h = rows * gap;
-  const cx = w / 2;
-  const dots: { x: number; y: number; fill: string }[] = [];
-  const palette = ["var(--brick-blue)", "var(--brick-yellow)", "var(--brick-coral)"];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const x = col * gap + gap / 2;
-      const y = row * gap + gap / 2;
-      const dx = (x - cx) / (w / 2);
-      const dy = (h - y) / h;
-      if (dx * dx + dy * dy > 1) continue;
-      const k = (Math.imul(row * 97 + col * 31 + 7, 2654435761) >>> 0) % 19;
-      const fill = k < 3 ? palette[k] : "var(--surface-sunken)";
-      dots.push({ x, y, fill });
-    }
-  }
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mx-auto block w-full max-w-3xl" aria-hidden>
-      {dots.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={r} fill={d.fill} />
-      ))}
-    </svg>
-  );
-}
-
 function ClosingCta() {
   return (
-    <section className="border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl px-5 pt-20 text-center md:pt-28">
-        <Eyebrow>Your table is waiting</Eyebrow>
-        <h2 className="type-display mx-auto mt-6 max-w-4xl text-balance">Turn the wait into the best bit.</h2>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-7 text-muted">
-          Free for guests, always. Setting up your cafe takes ten minutes.
-        </p>
-        <div className="mt-10 flex justify-center">
-          <a href={pilotHref} className="tf-btn tf-btn--lg tf-btn--studs">
-            <Studs />
-            Bring Tiffin to your cafe
-          </a>
+    <section className="relative mx-auto max-w-6xl px-5 pt-36 pb-24 md:pt-44">
+      <BlurFade inView>
+        <div className="relative overflow-hidden rounded-[28px] bg-surface/70 px-6 py-20 text-center ring-1 ring-line md:py-28">
+          <DotPattern
+            width={20}
+            height={20}
+            cr={1}
+            className="text-ink/[0.12] [mask-image:radial-gradient(ellipse_60%_70%_at_50%_50%,black,transparent_80%)]"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-40 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,var(--tint-coral),transparent)]"
+            aria-hidden
+          />
+          <div className="relative">
+            <Mark className="mx-auto size-14" />
+            <h2 className="type-display mx-auto mt-8 max-w-3xl text-balance">Turn the wait into the best bit.</h2>
+            <p className="mx-auto mt-6 max-w-md text-lg leading-7 text-muted-foreground">
+              Free for guests, always. Setting up your cafe takes ten minutes.
+            </p>
+            <div className="mt-10 flex flex-wrap justify-center gap-3">
+              <a href={pilotHref} className="tf-btn tf-btn--lg tf-btn--studs">
+                <Studs />
+                Bring Tiffin to your cafe
+              </a>
+              <a href="#top" className="tf-btn tf-btn--ghost tf-btn--lg">
+                Play a round first
+              </a>
+            </div>
+          </div>
         </div>
-        <div className="mt-16">
-          <StudDome />
-        </div>
-      </div>
+      </BlurFade>
     </section>
   );
 }
 
 function Footer() {
   return (
-    <footer className="bg-ground">
-      <div className="tf-rail" aria-hidden />
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 md:flex-row md:items-start md:justify-between">
+    <footer className="relative mx-auto w-full max-w-6xl px-5 pb-10">
+      <div className="h-px bg-[linear-gradient(90deg,transparent,var(--line),transparent)]" aria-hidden />
+      <div className="flex flex-col gap-8 py-10 md:flex-row md:items-start md:justify-between">
         <div className="grid gap-3">
-          <span className="text-[28px]">
+          <span className="text-[24px]">
             <Logo />
           </span>
-          <p className="max-w-xs text-sm text-muted">{site.tagline} Games and rewards for cafe and restaurant tables.</p>
+          <p className="max-w-xs text-sm text-muted-foreground">{site.tagline} Games and rewards for cafe and restaurant tables.</p>
         </div>
         <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">
-          <a className="text-muted hover:text-ink" href="#how">How it works</a>
-          <a className="text-muted hover:text-ink" href="#cafes">For cafes</a>
-          <a className="text-muted hover:text-ink" href="#games">Games</a>
-          <a className="text-muted hover:text-ink" href={pilotHref}>Contact</a>
-          <a className="text-muted hover:text-ink" href="#rewards">Rewards</a>
+          <a className="text-muted-foreground hover:text-ink" href="#how">How it works</a>
+          <a className="text-muted-foreground hover:text-ink" href="#cafes">For cafes</a>
+          <a className="text-muted-foreground hover:text-ink" href="#games">Games</a>
+          <a className="text-muted-foreground hover:text-ink" href={pilotHref}>Contact</a>
+          <a className="text-muted-foreground hover:text-ink" href="#rewards">Rewards</a>
         </div>
       </div>
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-line px-5 py-6 text-xs text-muted">
-        <span className="flex items-center gap-2">
-          <Mark className="size-4" />© 2026 Tiffin
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground">
+        <span>© 2026 Tiffin</span>
         <span>Free to play. Studs have no cash value.</span>
       </div>
     </footer>
   );
 }
 
+/** Soft colour fields that sit across section boundaries, so the page reads as one surface. */
+function Backdrop() {
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+      <div className="absolute -top-40 -right-40 h-[620px] w-[620px] rounded-full bg-[radial-gradient(closest-side,var(--tint-yellow),transparent)] opacity-80" />
+      <div className="absolute top-[1500px] -left-60 h-[760px] w-[760px] rounded-full bg-[radial-gradient(closest-side,var(--tint-blue),transparent)] opacity-70" />
+      <div className="absolute top-[2700px] -right-72 h-[760px] w-[760px] rounded-full bg-[radial-gradient(closest-side,var(--tint-coral),transparent)] opacity-60" />
+      <div className="absolute top-[3900px] -left-56 h-[700px] w-[700px] rounded-full bg-[radial-gradient(closest-side,var(--tint-yellow),transparent)] opacity-70" />
+    </div>
+  );
+}
+
 export default function Home() {
   return (
-    <>
+    <div className="relative isolate flex-1 overflow-x-clip">
+      <Backdrop />
       <Nav />
-      <main className="flex-1">
+      <main>
         <Hero />
+        <GameStrip />
         <HowItWorks />
         <Games />
         <Rewards />
@@ -466,6 +655,6 @@ export default function Home() {
         <ClosingCta />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

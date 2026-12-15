@@ -44,13 +44,16 @@ The full plan, game research and data model live in the Tiffin plan doc; the bra
 
 The brand is built from toy bricks: coral, lemon and sky blue on a warm paper ground, big tight black headlines, and brick buttons with a darker 4px bottom lip that shrinks when pressed. Never use the word LEGO or imitate any toy maker's marks; say "bricks" and "studs".
 
-- Tokens and component classes are in `src/app/globals.css`: colours (`--ground`, `--surface`, `--ink`, `--brick-blue|yellow|coral` and their `-deep` partners, `--action`), lips (`--lip-*`), `--lift`, and the `tf-` component classes (`tf-btn`, `tf-chip`, `tf-tile`, `tf-studs`, `tf-code`, `tf-board__row`, `tf-streak__tier`, `tf-progress`, `tf-rail`). Tailwind utilities map to the same tokens (`bg-ground`, `text-muted`, `bg-blue`, and so on). Use them; do not hard-code new colours.
+- Tokens and component classes are in `src/app/globals.css`: colours (`--ground`, `--surface`, `--ink`, `--brick-blue|yellow|coral` and their `-deep` partners, `--action`), lips (`--lip-*`), `--lift`, and the `tf-` component classes (`tf-btn`, `tf-chip`, `tf-tile`, `tf-studs`, `tf-code`, `tf-board__row`, `tf-streak__tier`, `tf-progress`, `tf-rail`). Tailwind utilities map to the same tokens (`bg-ground`, `text-muted-foreground`, `bg-blue`, and so on). Use them; do not hard-code new colours.
 - Light and dark themes follow `prefers-color-scheme`.
 - Type is Geist (Geist Mono for room and redemption codes only). Headlines are semibold with tight negative tracking. Numbers use tabular numerals (`tf-num`).
 - Corners: 4px for buttons and chips, 6px cards, 12px tiles, 28px app icon. Round shapes are for studs only.
 - Mode colours are fixed: solo is blue, duo is coral, group is yellow.
 - White text is only allowed on `--action` (#2a62e0). Yellow and coral buttons take ink text.
 - Voice: short, warm, a little cheeky. Sentence case. Numbers beat adjectives ("3 more visits for a free coffee").
+- **UI components come from shadcn registries** (shadcn CLI 4, `components.json`). Add with `pnpm dlx shadcn@latest add @<registry>/<item>`. In use: Magic UI (`@magicui`: blur-fade, marquee, animated-list, number-ticker, dot-pattern), React Bits (`@react-bits/RotatingText-TS-TW`), Aceternity (`@aceternity/glowing-effect`, recoloured to the brick palette). shadcn's theme variables (`--background`, `--primary`, `--muted-foreground`, ...) are mapped onto the Tiffin tokens in `globals.css`, so registry components inherit the brand. Use `text-muted-foreground` for secondary text.
+- Registry code is copied into `src/components/ui/` and is ours to edit. With Cache Components on, nothing may call `Math.random()` or `Date.now()` during render (it breaks prerendering); make such values deterministic or move them into effects.
+- Landing layout rule: one continuous ground, no hard borders or alternating background bands between sections. Separate sections with space, and use soft tint fields that straddle section edges.
 - Logo files are in `public/brand/`; the mark is also a React component in `src/components/logo.tsx`.
 
 ## Working in this repo

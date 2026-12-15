@@ -59,7 +59,7 @@ export function BrickStack() {
 
   const reset = useCallback(() => {
     const { w } = size.current;
-    const baseW = Math.min(220, w * 0.56);
+    const baseW = Math.min(200, w * 0.62);
     stack.current = [{ x: (w - baseW) / 2, w: baseW, tone: 0 }];
     moving.current = { x: -baseW, w: baseW, dir: 1, speed: 0.16 };
     debris.current = [];
@@ -258,10 +258,10 @@ export function BrickStack() {
   }, [drop]);
 
   return (
-    <div className="tf-card relative overflow-hidden rounded-[var(--radius-md)]">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex items-center gap-3">
-          <span className="type-h3">Brick Stack</span>
+    <div className="relative flex h-full flex-col overflow-hidden bg-surface">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+        <div className="flex items-center gap-2">
+          <span className="text-[15px] font-semibold tracking-[-0.01em]">Brick Stack</span>
           <span className="tf-chip tf-chip--solo">Solo</span>
         </div>
         <span className="tf-studs" aria-label={`Best ${best}`}>
@@ -270,10 +270,10 @@ export function BrickStack() {
         </span>
       </div>
 
-      <div className="relative">
-        <canvas ref={canvasRef} className="block h-[380px] w-full sm:h-[440px]" aria-hidden />
+      <div className="relative flex-1">
+        <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" aria-hidden />
 
-        <div className="pointer-events-none absolute inset-x-0 top-4 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-6 text-center">
           <div className="tf-num text-[56px] leading-[56px] font-bold tracking-[-0.03em]" aria-live="polite">
             {score}
           </div>
@@ -303,13 +303,13 @@ export function BrickStack() {
         />
 
         {phase !== "playing" && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-20 flex flex-col items-center gap-3 px-6 text-center">
+          <div className="pointer-events-none absolute inset-x-0 bottom-24 flex flex-col items-center gap-3 px-6 text-center">
             {phase === "over" ? (
               <>
                 <p className="type-h2">
                   {score} {score === 1 ? "brick" : "bricks"} high
                 </p>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {score >= best && score > 0 ? "New best. " : ""}At a Tiffin table, that run earns studs.
                 </p>
                 <span className="tf-btn tf-btn--sm mt-1">Again</span>
@@ -317,7 +317,7 @@ export function BrickStack() {
             ) : (
               <>
                 <span className="tf-btn tf-btn--yellow tf-btn--sm">Tap to play</span>
-                <p className="text-sm text-muted">Tap or press Space to drop each brick.</p>
+                <p className="text-sm text-muted-foreground">Tap or press Space to drop each brick.</p>
               </>
             )}
           </div>

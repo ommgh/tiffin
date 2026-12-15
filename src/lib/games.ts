@@ -19,9 +19,3 @@ export const games: Game[] = [
   { name: "Imposter", mode: "group", players: "3 to 8 players", blurb: "Everyone gets the same word except one. Talk it through, then vote." },
   { name: "Most Likely To", mode: "group", players: "3 to 10 players", blurb: "Who at the table is most likely to…? Vote on every phone, reveal together." },
 ];
-
-export const modeArt: Record<Mode, "blue" | "coral" | "yellow"> = {
-  solo: "blue",
-  duo: "coral",
-  group: "yellow",
-};
