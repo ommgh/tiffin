@@ -2,6 +2,7 @@
 import { replay } from "../src/games/core/replay";
 import type { LoggedInput, Sim } from "../src/games/core/types";
 import { BrickStackSim } from "../src/games/brick-stack/sim";
+import { TimberSim } from "../src/games/timber/sim";
 
 type Bot = (sim: Sim, tick: number, seed: number) => LoggedInput | null;
 const cases: { name: string; make: () => Sim; bot: Bot }[] = [
@@ -15,6 +16,17 @@ const cases: { name: string; make: () => Sim; bot: Bot }[] = [
       const d = s.cur.axis === 0 ? c.cx - top.cx : c.cz - top.cz;
       const aim = ((seed + s.layers.length * 7) % 9) / 30 - 0.13;
       return Math.abs(d - aim) < s.speed * 0.6 && t % 2 === 0 ? { k: "tap", t } : null;
+    },
+  },
+  {
+    name: "timber",
+    make: () => new TimberSim(),
+    bot: (sim, t, seed) => {
+      const s = sim as TimberSim;
+      if (t % (6 + (seed % 5)) !== 0 || s.chops > 120 + seed * 3) return null;
+      const safe = ([-1, 1] as const).filter((d) => s.segments[0].branch !== d && s.segments[1].branch !== d);
+      const pick = safe.length ? safe[(t >> 3) % safe.length] : s.segments[0].branch === -1 ? 1 : -1;
+      return { k: "tap", a: pick, t };
     },
   },
 ];
