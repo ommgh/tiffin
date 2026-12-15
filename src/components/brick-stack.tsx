@@ -258,13 +258,13 @@ export function BrickStack() {
   }, [drop]);
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-surface">
-      <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+    <div className="relative flex h-full flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2">
         <div className="flex items-center gap-2">
           <span className="text-[15px] font-semibold tracking-[-0.01em]">Brick Stack</span>
-          <span className="tf-chip tf-chip--solo">Solo</span>
+          <span className="tf-chip tf-chip--solo !bg-surface/70">Solo</span>
         </div>
-        <span className="tf-studs" aria-label={`Best ${best}`}>
+        <span className="tf-studs !bg-surface/70" aria-label={`Best ${best}`}>
           <i className="tf-stud" aria-hidden />
           Best {best}
         </span>
