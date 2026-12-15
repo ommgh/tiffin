@@ -165,7 +165,7 @@ export function GameScreen({ id }: { id: string }) {
         />
       )}
 
-      {ReactGame && phase === "playing" && (
+      {ReactGame && (phase === "playing" || phase === "result") && (
         <div className="absolute inset-0 overflow-y-auto">
           <ReactGame key={seed} seed={seed} reducedMotion={reduced} onDone={(r) => finish(r, { seed, ticks: 0, inputs: 0 })} />
         </div>

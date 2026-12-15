@@ -104,7 +104,7 @@ export function PlayersSetup({
   return (
     <Screen>
       <div className="flex flex-col gap-1">
-        <span className="tf-chip tf-chip--group">group</span>
+        <span className="tf-chip tf-chip--group self-start">group</span>
         <h1 className="mt-2 text-4xl leading-[1.05] font-semibold tracking-[-0.045em] text-balance">{title}</h1>
         <p className="text-base leading-6 text-muted-foreground">{lead}</p>
       </div>
@@ -191,7 +191,13 @@ export function CountDown({ word, onDone, reducedMotion }: { word: string; onDon
   }, [reducedMotion]);
   return (
     <div className="fixed inset-0 z-10 grid place-items-center bg-yellow" aria-live="assertive">
-      <span key={n} className="tf-count tf-num text-[34vw] leading-none font-semibold tracking-[-0.06em] text-[#141519] sm:text-[160px]">
+      <span
+        key={n}
+        className={cn(
+          "tf-count tf-num leading-none font-semibold tracking-[-0.06em] text-[#141519]",
+          n > 0 ? "text-[34vw] sm:text-[160px]" : "text-[20vw] sm:text-[104px]",
+        )}
+      >
         {n > 0 ? n : word}
       </span>
     </div>

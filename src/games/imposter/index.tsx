@@ -17,6 +17,7 @@ import { PACKS } from "./words";
 */
 
 const TALK_MS = 2 * 60 * 1000;
+const TIE_MS = 30 * 1000;
 
 type Deal = { topic: string; word: string; imposter: number; starter: number };
 
@@ -24,7 +25,7 @@ type Stage =
   | { s: "setup" }
   | { s: "pass"; i: number }
   | { s: "reveal"; i: number; seen: boolean }
-  | { s: "talk"; endsAt: number }
+  | { s: "talk"; endsAt: number; total: number }
   | { s: "count" }
   | { s: "vote" }
   | { s: "guess"; picked: number }
@@ -40,6 +41,7 @@ function Imposter({ seed, onDone, reducedMotion }: ReactGameProps) {
   const [names, setNames] = useState<string[]>([]);
   const [d, setD] = useState<Deal | null>(null);
   const [st, setSt] = useState<Stage>({ s: "setup" });
+  const [peeked, setPeeked] = useState(false);
 
   if (st.s === "setup")
     return (
@@ -104,7 +106,7 @@ function Imposter({ seed, onDone, reducedMotion }: ReactGameProps) {
           className="tf-btn tf-btn--lg w-full disabled:opacity-50"
           onClick={() => {
             tap();
-            setSt(last ? { s: "talk", endsAt: nowMs() + TALK_MS } : { s: "pass", i: st.i + 1 });
+            setSt(last ? { s: "talk", endsAt: nowMs() + TALK_MS, total: TALK_MS } : { s: "pass", i: st.i + 1 });
           }}
         >
           {st.seen ? (last ? "Everyone's seen it" : "Got it, pass it on") : "Hold the card first"}
@@ -116,7 +118,9 @@ function Imposter({ seed, onDone, reducedMotion }: ReactGameProps) {
   if (st.s === "talk")
     return (
       <Talk
+        key={st.endsAt}
         endsAt={st.endsAt}
+        total={st.total}
         starter={name(d.starter)}
         topic={d.topic}
         onVote={() => {
@@ -150,6 +154,16 @@ function Imposter({ seed, onDone, reducedMotion }: ReactGameProps) {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="tf-btn tf-btn--yellow mt-1 w-full"
+          onClick={() => {
+            tap();
+            setSt({ s: "talk", endsAt: nowMs() + TIE_MS, total: TIE_MS });
+          }}
+        >
+          It&apos;s a tie: 30 more seconds
+        </button>
       </Screen>
     );
 
@@ -164,8 +178,8 @@ function Imposter({ seed, onDone, reducedMotion }: ReactGameProps) {
           {name(d.imposter)}, you get one guess. Say the secret word out loud.
         </p>
         <p className="text-sm text-muted-foreground">Then show them the word and let the table judge.</p>
-        <WordPeek word={d.word} />
-        <div className="grid grid-cols-2 gap-2">
+        <WordPeek word={d.word} onOpen={() => setPeeked(true)} />
+        <div className={cn("grid grid-cols-2 gap-2 transition-opacity", !peeked && "pointer-events-none opacity-40")} aria-hidden={!peeked}>
           <button
             type="button"
             className="tf-btn tf-btn--coral min-h-14"
@@ -282,7 +296,7 @@ function HoldCard({ imposter, word, topic, onSeen }: { imposter: boolean; word: 
 }
 
 /** Hidden until tapped, so the imposter can say their guess before seeing it. */
-function WordPeek({ word }: { word: string }) {
+function WordPeek({ word, onOpen }: { word: string; onOpen(): void }) {
   const [open, setOpen] = useState(false);
   return (
     <button
@@ -290,6 +304,7 @@ function WordPeek({ word }: { word: string }) {
       onClick={() => {
         tap();
         setOpen(true);
+        onOpen();
       }}
       className={cn("tf-card flex min-h-14 items-center justify-center p-3 text-lg font-semibold", open && "tf-pop")}
     >
@@ -298,8 +313,8 @@ function WordPeek({ word }: { word: string }) {
   );
 }
 
-function Talk({ endsAt, starter, topic, onVote }: { endsAt: number; starter: string; topic: string; onVote(): void }) {
-  const [left, setLeft] = useState(TALK_MS);
+function Talk({ endsAt, total, starter, topic, onVote }: { endsAt: number; total: number; starter: string; topic: string; onVote(): void }) {
+  const [left, setLeft] = useState(total);
   useEffect(() => {
     let last = Infinity;
     const id = setInterval(() => {
@@ -333,7 +348,7 @@ function Talk({ endsAt, starter, topic, onVote }: { endsAt: number; starter: str
           {done ? "Time" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`}
         </span>
         <div className="h-2 w-full overflow-hidden rounded-[2px] bg-sunken">
-          <div className="h-full bg-yellow transition-[width] duration-200 ease-linear" style={{ width: `${(left / TALK_MS) * 100}%` }} />
+          <div className="h-full bg-yellow transition-[width] duration-200 ease-linear" style={{ width: `${(left / total) * 100}%` }} />
         </div>
         <button type="button" className={cn("tf-btn tf-btn--lg w-full", done && "tf-shake")} onClick={onVote}>
           {done ? "Time to vote" : "Ready to vote"}
