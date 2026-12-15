@@ -211,10 +211,13 @@ export function GameScreen({ id }: { id: string }) {
 
       {/* Ready */}
       {(phase === "ready" || phase === "loading") && (
-        <Sheet>
-          <div className={`mx-auto -mt-2 mb-2 flex h-28 w-full items-center justify-center rounded-xl tf-game-tile__art--${modeTone[meta.mode]}`}>
-            <GameArt id={id} className="h-24 w-auto" />
-          </div>
+        <Sheet
+          title={
+            <div className={`flex h-full w-full items-center justify-center tf-game-tile__art--${modeTone[meta.mode]}`}>
+              <GameArt id={id} className="tf-rise h-auto max-h-[60%] w-[78%] max-w-[360px]" />
+            </div>
+          }
+        >
           <div className="flex items-center gap-2">
             <ModeChip mode={meta.mode} />
             <span className="text-xs text-muted-foreground">{meta.players}</span>
@@ -263,7 +266,16 @@ export function GameScreen({ id }: { id: string }) {
   );
 }
 
-function Sheet({ children }: { children: React.ReactNode }) {
+function Sheet({ children, title }: { children: React.ReactNode; title?: React.ReactNode }) {
+  if (title)
+    return (
+      <div className="absolute inset-0 flex flex-col items-center bg-ground">
+        <div className="w-full flex-1">{title}</div>
+        <div className="-mt-6 flex w-full justify-center px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
+          <div className="tf-card tf-rise flex w-full max-w-md flex-col gap-3 p-5">{children}</div>
+        </div>
+      </div>
+    );
   return (
     <div className="absolute inset-0 flex items-end justify-center bg-[rgba(20,21,25,0.18)] p-3 pb-[max(env(safe-area-inset-bottom),12px)] sm:items-center">
       <div className="tf-card tf-rise flex w-full max-w-md flex-col gap-3 p-5">{children}</div>
