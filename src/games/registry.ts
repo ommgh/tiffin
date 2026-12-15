@@ -4,6 +4,8 @@ import type { GameModule } from "./core/types";
 export const loaders: Record<string, () => Promise<{ default: GameModule }>> = {
   "brick-stack": () => import("./brick-stack") as Promise<{ default: GameModule }>,
   timber: () => import("./timber") as Promise<{ default: GameModule }>,
+  "block-fit": () => import("./block-fit") as Promise<{ default: GameModule }>,
+  "daily-brick": () => import("./daily-brick") as Promise<{ default: GameModule }>,
 };
 
 export const isPlayable = (id: string) => id in loaders;

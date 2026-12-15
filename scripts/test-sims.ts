@@ -3,6 +3,7 @@ import { replay } from "../src/games/core/replay";
 import type { LoggedInput, Sim } from "../src/games/core/types";
 import { BrickStackSim } from "../src/games/brick-stack/sim";
 import { TimberSim } from "../src/games/timber/sim";
+import { BlockFitSim, N } from "../src/games/block-fit/sim";
 
 type Bot = (sim: Sim, tick: number, seed: number) => LoggedInput | null;
 const cases: { name: string; make: () => Sim; bot: Bot }[] = [
@@ -29,6 +30,20 @@ const cases: { name: string; make: () => Sim; bot: Bot }[] = [
       return { k: "tap", a: pick, t };
     },
   },
+  ...[false, true].map((daily) => ({
+    name: daily ? "daily-brick" : "block-fit",
+    make: () => new BlockFitSim(daily),
+    bot: (sim: Sim, t: number) => {
+      const s = sim as BlockFitSim;
+      if (t % 20 !== 5) return null;
+      for (let slot = 0; slot < 3; slot++) {
+        const p = s.tray[slot];
+        if (!p) continue;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (s.fits(p.shape, x, y)) return { k: "place", a: slot, x, y, t };
+      }
+      return null;
+    },
+  })),
 ];
 
 let failed = 0;
