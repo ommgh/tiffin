@@ -214,19 +214,5 @@ export class GameHost {
 }
 
 /** Replay a run on any machine and get the same result. Used to check scores. */
-export function replay(createSim: () => Sim, seed: number, inputs: LoggedInput[], maxTicks = 60 * 60 * 10): GameResult {
-  const sim = createSim();
-  sim.init(seed);
-  let i = 0;
-  while (!sim.over && sim.tick < maxTicks) {
-    while (i < inputs.length && inputs[i].t <= sim.tick) {
-      const { t: _t, ...e } = inputs[i++];
-      void _t;
-      sim.input(e);
-    }
-    if (sim.over) break;
-    sim.step();
-    sim.drain();
-  }
-  return sim.result();
-}
+
+export { replay } from "./replay";

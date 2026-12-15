@@ -189,11 +189,11 @@ export class BrickStackView implements GameView<BrickStackSim, StackEvent> {
     const L = this.sim.layers;
     const from = Math.max(1, L.length - 40);
     // pedestal: the table the tower stands on
-    const ped = boxOf({ cx: 0, cz: 0, w: BASE, d: BASE, tone: -1 }, -30, false);
+    const ped = boxOf({ cx: 0, cz: 0, w: BASE, d: BASE, tone: -1 }, -30, true);
     ped.y1 = (from - 1) * LAYER_H + LAYER_H;
     if (from === 1) ped.y1 = LAYER_H;
     drawBox(g, ped, this.pr);
-    for (let i = from; i < L.length - 1; i++) drawBox(g, boxOf(L[i], i * LAYER_H, false), this.pr);
+    for (let i = from; i < L.length - 1; i++) drawBox(g, boxOf(L[i], i * LAYER_H, true), this.pr); // studs show on any ledge left uncovered
     this.towerDirty = false;
   }
 
