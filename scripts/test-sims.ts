@@ -4,6 +4,8 @@ import type { LoggedInput, Sim } from "../src/games/core/types";
 import { BrickStackSim } from "../src/games/brick-stack/sim";
 import { TimberSim } from "../src/games/timber/sim";
 import { BlockFitSim, N } from "../src/games/block-fit/sim";
+import { TapTugSim } from "../src/games/tap-tug/sim";
+import { QuickDrawSim } from "../src/games/quick-draw/sim";
 
 type Bot = (sim: Sim, tick: number, seed: number) => LoggedInput | null;
 const cases: { name: string; make: () => Sim; bot: Bot }[] = [
@@ -44,6 +46,21 @@ const cases: { name: string; make: () => Sim; bot: Bot }[] = [
       return null;
     },
   })),
+  {
+    name: "tap-tug",
+    make: () => new TapTugSim(),
+    bot: (_sim: Sim, t: number, seed: number) => (t % 4 === 0 ? { k: "tap", p: 0, t } : t % (4 + (seed % 3)) === 1 ? { k: "tap", p: 1, t } : null),
+  },
+  {
+    name: "quick-draw",
+    make: () => new QuickDrawSim(),
+    bot: (sim: Sim, t: number, seed: number) => {
+      const s = sim as QuickDrawSim;
+      if (s.phase === "armed" && s.phaseTick === 12 + (seed % 7)) return { k: "tap", p: (seed + s.round) % 2, t };
+      if (s.phase === "wait" && s.phaseTick === 40 && (seed + s.round) % 5 === 0) return { k: "tap", p: 1, t };
+      return null;
+    },
+  },
 ];
 
 let failed = 0;
