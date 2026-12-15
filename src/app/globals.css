@@ -596,22 +596,6 @@ body {
 }
 
 /* 3D bricks (SVG, see src/components/bricks) */
-@keyframes tf-drop {
-  0% {
-    transform: translateY(-140px);
-    opacity: 0;
-  }
-  70% {
-    transform: translateY(4px);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-.tf-drop {
-  animation: tf-drop 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
 .tf-brick-btn > svg {
   transition:
     transform var(--snap-ms) ease-out,
@@ -643,5 +627,19 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .tf-bob {
     animation: tf-bob 7s ease-in-out infinite;
+  }
+}
+
+/* In-phone app background for the hero game: a soft sky, not a blank white sheet */
+.tf-app-bg {
+  background:
+    radial-gradient(120% 60% at 50% 105%, #ffe9b8 0%, transparent 60%),
+    linear-gradient(180deg, #cfe0ff 0%, #e6efff 45%, #f6f4ef 100%);
+}
+@media (prefers-color-scheme: dark) {
+  .tf-app-bg {
+    background:
+      radial-gradient(120% 60% at 50% 105%, #3a3120 0%, transparent 60%),
+      linear-gradient(180deg, #16233f 0%, #151b29 50%, #121316 100%);
   }
 }

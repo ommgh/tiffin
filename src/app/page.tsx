@@ -3,7 +3,6 @@ import { Activity, Check, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { BrickStack } from "@/components/brick-stack";
 import { BrickButton3D } from "@/components/bricks/brick-button";
 import { Brick3D, BrickScene } from "@/components/bricks/brick-scene";
-import { BrickPlayground } from "@/components/bricks/playground";
 import { ActivityFeed } from "@/components/landing/activity-feed";
 import { FakeQr } from "@/components/landing/fake-qr";
 import { GlowCard } from "@/components/landing/glow-card";
@@ -151,7 +150,7 @@ function Hero() {
           </BlurFade>
         </div>
 
-        <BlurFade delay={0.25} className="relative mx-auto w-full max-w-[340px]">
+        <BlurFade delay={0.25} className="relative mx-auto flex w-full max-w-[340px] justify-center">
           <div
             className="absolute -inset-x-16 -inset-y-10 -z-10 rounded-full bg-[radial-gradient(closest-side,var(--tint-blue),transparent)] opacity-90"
             aria-hidden
@@ -171,7 +170,7 @@ function Hero() {
           <div className="tf-bob pointer-events-none absolute top-1/2 -right-28 -z-10 hidden w-20 [animation-delay:-4s] lg:block [--tilt:-8deg]" aria-hidden>
             <Brick3D tone="ice" w={2} d={1} yaw={20} />
           </div>
-          <Phone className="h-[600px]">
+          <Phone className="w-[264px] sm:w-[316px]">
             <BrickStack />
           </Phone>
           <div className="tf-float absolute top-40 -left-6 hidden rounded-[12px] bg-surface/90 px-3.5 py-2.5 shadow-[0_14px_34px_-16px_rgba(46,49,66,0.45)] ring-1 ring-line backdrop-blur sm:block lg:-left-20">
@@ -180,7 +179,7 @@ function Hero() {
               <i className="tf-stud" aria-hidden /> +15 studs
             </p>
           </div>
-          <div className="tf-float tf-float--late absolute -right-4 bottom-4 hidden rounded-[12px] bg-surface/90 p-3 shadow-[0_14px_34px_-16px_rgba(46,49,66,0.45)] ring-1 ring-line backdrop-blur sm:block lg:-right-16">
+          <div className="tf-float tf-float--late absolute -right-12 bottom-24 hidden rounded-[12px] bg-surface/90 p-3 shadow-[0_14px_34px_-16px_rgba(46,49,66,0.45)] ring-1 ring-line backdrop-blur sm:block lg:-right-28">
             <p className="mb-2 text-[13px] text-muted-foreground">Join table</p>
             <div className="flex gap-1.5 font-mono text-lg font-semibold">
               {"BUNS".split("").map((c) => (
@@ -365,21 +364,6 @@ function Games() {
 
 /* ------------------------------------------------------------------ */
 
-function Playground() {
-  return (
-    <section id="playground" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-28 pb-10 md:pt-36">
-      <SectionHead
-        eyebrow="Playground"
-        title="Go on, stack a few."
-        body="Everything in Tiffin is built from these bricks. Pick a colour, add a brick, drag to turn it and print your name on the base."
-      />
-      <BlurFade inView delay={0.08} className="mt-12">
-        <BrickPlayground />
-      </BlurFade>
-    </section>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 
 const board = [
@@ -391,7 +375,7 @@ const board = [
 function Rewards() {
   return (
     <section id="rewards" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-28 pb-10 md:pt-36">
-      <div className="grid items-center gap-16 lg:grid-cols-[1fr_1.05fr]">
+      <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
         <div>
           <SectionHead
             eyebrow="Rewards"
@@ -420,7 +404,7 @@ function Rewards() {
           </BlurFade>
         </div>
 
-        <BlurFade inView delay={0.1} className="relative pb-12 lg:pb-0">
+        <BlurFade inView delay={0.1} className="relative sm:pb-12 lg:pb-0">
           <GlowCard inner="p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">Tonight at your cafe</p>
@@ -434,7 +418,7 @@ function Rewards() {
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-surface to-transparent" />
             </div>
           </GlowCard>
-          <div className="absolute bottom-0 -left-3 w-[250px] rounded-[12px] bg-surface/95 p-2 shadow-[0_20px_40px_-20px_rgba(46,49,66,0.5)] ring-1 ring-line backdrop-blur sm:-left-10 lg:-bottom-10">
+          <div className="relative mt-4 w-full rounded-[12px] bg-surface/95 p-2 shadow-[0_20px_40px_-20px_rgba(46,49,66,0.5)] ring-1 ring-line backdrop-blur sm:absolute sm:bottom-0 sm:-left-10 sm:mt-0 sm:w-[250px] lg:-bottom-10">
             <p className="type-label px-3 pt-1.5 pb-1 text-muted-foreground">Brick Stack · today</p>
             {board.map((r) => (
               <div key={r.rank} className={cn("tf-board__row", r.you && "is-you")}>
@@ -687,7 +671,6 @@ export default function Home() {
         <GameStrip />
         <HowItWorks />
         <Games />
-        <Playground />
         <Rewards />
         <ForCafes />
         <ClosingCta />
