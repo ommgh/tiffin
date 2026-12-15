@@ -20,7 +20,7 @@ export const games: Game[] = [
   { id: "quick-draw", name: "Quick Draw", mode: "duo", players: "2 players", blurb: "Wait for the signal, then tap first. Jump the gun and you lose.", howTo: "Phone flat between you. Wait for the bell, then tap your half first." },
   { id: "four-up", name: "Four Up", mode: "duo", players: "2 players", blurb: "Drop bricks into the grid. Four in a row before your friend wins it.", howTo: "Take turns dropping bricks. Four in a row, any direction, wins." },
   { id: "imposter", name: "Imposter", mode: "group", players: "3 to 8 players", blurb: "Everyone gets the same word except one. Talk it through, then vote.", howTo: "Pass the phone round. Everyone sees the word, except the imposter." },
-  { id: "most-likely-to", name: "Most Likely To", mode: "group", players: "3 to 10 players", blurb: "Who at the table is most likely to…? Read the card, then everyone points at once.", howTo: "Read the card out, count to three, and everyone points at once." },
+  { id: "most-likely-to", name: "Most Likely To", mode: "group", players: "3 to 10 players", blurb: "Who at the table is most likely to…? Read the card out, then everyone points at once.", howTo: "Read the card out, count to three, and everyone points at once." },
 ];
 
 export const gameById = (id: string) => games.find((g) => g.id === id) ?? null;

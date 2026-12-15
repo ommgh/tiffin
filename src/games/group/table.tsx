@@ -73,6 +73,7 @@ export function PlayersSetup({
   title,
   lead,
   cta,
+  extra,
   onReady,
 }: {
   min: number;
@@ -80,6 +81,8 @@ export function PlayersSetup({
   title: string;
   lead: string;
   cta: string;
+  /** more options shown under the names */
+  extra?: ReactNode;
   onReady(names: string[]): void;
 }) {
   const [names, setNames] = useState<string[]>(() => {
@@ -163,6 +166,8 @@ export function PlayersSetup({
         <p className="text-xs text-muted-foreground">Names stay on this phone.</p>
       </div>
 
+      {extra}
+
       <button type="button" className="tf-btn tf-btn--lg mt-auto w-full" onClick={go}>
         {cta}
       </button>
@@ -213,5 +218,41 @@ export function BrickStack({ n, tone = "yellow" }: { n: number; tone?: "yellow" 
         <i key={i} className={cn("block h-[7px] w-6 rounded-[2px] shadow-[inset_0_-2px_0_0_rgba(20,21,25,0.18)]", bg)} />
       ))}
     </span>
+  );
+}
+
+/** A row of brick toggles for a small set of choices. */
+export function Choice<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange(v: T): void;
+}) {
+  return (
+    <div className="flex flex-col gap-2" role="radiogroup" aria-label={label}>
+      <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</span>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            className={cn("tf-btn tf-btn--sm min-h-11 !px-2", o.value === value ? "tf-btn--yellow" : "tf-btn--ghost")}
+            onClick={() => {
+              tap();
+              onChange(o.value);
+            }}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

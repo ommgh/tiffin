@@ -7,7 +7,7 @@ import type { ReactGame, ReactGameProps } from "@/games/core/types";
 import { createRng } from "@/lib/play/rng";
 import { cn } from "@/lib/utils";
 
-import { BrickStack, CountDown, PlayersSetup, PromptCard, Screen, tap } from "../group/table";
+import { BrickStack, Choice, CountDown, PlayersSetup, PromptCard, Screen, tap } from "../group/table";
 import { PROMPTS } from "./prompts";
 
 /*
@@ -16,7 +16,7 @@ import { PROMPTS } from "./prompts";
   sees who collected the most, and the card each person is best known for.
 */
 
-const ROUND = 10;
+const LENGTHS = [5, 10, 15] as const;
 
 type Stage = { s: "setup" } | { s: "card" } | { s: "count" } | { s: "pick" } | { s: "end" };
 
@@ -38,6 +38,7 @@ function MostLikelyTo({ seed, onDone, reducedMotion }: ReactGameProps) {
   const [won, setWon] = useState<string[][]>([]); // cards each player took
   const [st, setSt] = useState<Stage>({ s: "setup" });
   const [flash, setFlash] = useState<string | null>(null);
+  const [round, setRound] = useState<number>(10);
 
   const card = deck[top % deck.length];
 
@@ -47,8 +48,16 @@ function MostLikelyTo({ seed, onDone, reducedMotion }: ReactGameProps) {
         min={3}
         max={10}
         title="Most Likely To"
-        lead="Read the card, count to three, and everyone points at once. Ten cards a round."
+        lead="Read the card, count to three, and everyone points at once. Whoever gets the most fingers takes the card."
         cta="Deal the cards"
+        extra={
+          <Choice<number>
+            label="Round length"
+            value={round}
+            options={LENGTHS.map((n) => ({ value: n, label: `${n} cards` }))}
+            onChange={setRound}
+          />
+        }
         onReady={(list) => {
           setNames(list);
           setWon(list.map(() => []));
@@ -61,7 +70,7 @@ function MostLikelyTo({ seed, onDone, reducedMotion }: ReactGameProps) {
     const p = played + 1;
     setPlayed(p);
     setTop((t) => t + 1);
-    setSt({ s: p >= ROUND ? "end" : "card" });
+    setSt({ s: p >= round ? "end" : "card" });
   };
 
   if (st.s === "card")
@@ -69,16 +78,18 @@ function MostLikelyTo({ seed, onDone, reducedMotion }: ReactGameProps) {
       <Screen>
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold tracking-[0.06em] text-muted-foreground uppercase tf-num">
-            Card {played + 1} of {ROUND}
+            Card {played + 1} of {round}
           </span>
-          <CardPips done={played} />
+          <CardPips done={played} total={round} />
         </div>
-        {flash && (
-          <p key={`${played}-f`} className="tf-pop self-start rounded-[4px] bg-tint-yellow px-3 py-1 text-sm font-semibold">
-            {flash}
-          </p>
-        )}
-        <PromptCard key={top} className="tf-rise mt-4 min-h-72">
+        <div className="h-7">
+          {flash && (
+            <p key={`${played}-f`} className="tf-pop inline-block rounded-[4px] bg-tint-yellow px-3 py-1 text-sm font-semibold">
+              {flash}
+            </p>
+          )}
+        </div>
+        <PromptCard key={top} className="tf-rise min-h-72">
           <p className="text-lg font-semibold opacity-75">Who&apos;s most likely to</p>
           <p className="mt-2 text-4xl leading-[1.08] font-semibold tracking-[-0.045em] text-balance">{card}?</p>
         </PromptCard>
@@ -200,10 +211,10 @@ function MostLikelyTo({ seed, onDone, reducedMotion }: ReactGameProps) {
   );
 }
 
-function CardPips({ done }: { done: number }) {
+function CardPips({ done, total }: { done: number; total: number }) {
   return (
     <div className="flex gap-1" aria-hidden>
-      {Array.from({ length: ROUND }, (_, i) => (
+      {Array.from({ length: total }, (_, i) => (
         <i key={i} className={cn("block h-2 w-3 rounded-[2px]", i < done ? "bg-yellow-deep" : i === done ? "bg-yellow" : "bg-sunken")} />
       ))}
     </div>
