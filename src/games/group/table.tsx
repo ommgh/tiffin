@@ -213,7 +213,7 @@ export function CountDown({ word, onDone, reducedMotion }: { word: string; onDon
 export function BrickStack({ n, tone = "yellow" }: { n: number; tone?: "yellow" | "blue" | "coral" }) {
   const bg = tone === "blue" ? "bg-blue" : tone === "coral" ? "bg-coral" : "bg-yellow";
   return (
-    <span className="flex flex-col-reverse items-center gap-[2px]" aria-label={`${n} votes`}>
+    <span className="flex flex-col-reverse items-center gap-[2px]" aria-hidden="true">
       {Array.from({ length: Math.min(n, 10) }, (_, i) => (
         <i key={i} className={cn("block h-[7px] w-6 rounded-[2px] shadow-[inset_0_-2px_0_0_rgba(20,21,25,0.18)]", bg)} />
       ))}
