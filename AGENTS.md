@@ -1,3 +1,65 @@
+# Tiffin
+
+Tiffin is a games platform for cafes and restaurants. Guests scan a QR code on their table, play short solo, duo and group games while they wait for food, and earn **studs** that the cafe swaps for real treats (a cookie, a coffee, a side). Any cafe can sign up, configure its games and rewards, and print table QR cards. It is one platform for many venues, not a white-label app for a single restaurant.
+
+Tagline: *Small games between bites.*
+
+## Goal
+
+Build the whole platform in this one Next.js app:
+
+1. **Marketing site** (`/`): the landing page. Done as the first step.
+2. **Player app** (planned, `/play`, `/t/[tableCode]`): a mobile-first PWA opened from the table QR. Guests play straight away with no sign-up; signing up (phone OTP or Google) keeps their studs, streaks and history. Guest sessions merge into the account on sign-up.
+3. **Business console** (planned, `/console`): venue registration, tables and QR cards, which games are on, studs per run, rewards and their stud prices, daily caps, staff redemption, weekly stats.
+4. **Platform admin** (planned, `/admin`): venues, abuse review, game catalogue.
+
+### Product rules (do not break)
+
+- **Studs are never bought, sold, wagered or cashed out.** Play is always free. This keeps Tiffin an online social game under India's Promotion and Regulation of Online Gaming Act, 2025. Prizes for top leaderboard spots need a legal check first.
+- Studs are earned and spent **per venue**. A **visit** is the 3 hours after a table scan; all earning happens inside a visit, with per-visit caps.
+- Rewards are redeemed with a 4-digit code that staff confirm.
+- Weekly streaks with 2 freezes per 12 weeks. Guest tiers at a venue: Regular (3 visits), Local (10), Legend (25).
+- Everyone earns something on every run. Rankings are a bonus, not the only reward.
+- Personal data follows India's DPDP Act, 2023: collect the minimum (phone or Google, display name).
+
+### Games (launch set)
+
+Solo: Brick Stack, Timber, Block Fit, Daily Brick. Duo: Tap Tug, Quick Draw, Four Up. Group: Imposter, Most Likely To. Plus **Table Cup**, a multi-game table tournament joined with a 4-letter room code (no I, L or O in codes).
+
+Each game is an original take on a proven genre: never copy a specific existing game's name, art, characters or levels. Games share one interface so scores can be replayed and checked on the server: `init(seed)`, `onInput(event)`, `result()`. Rounds last 1 to 3 minutes and must work one-thumb on a phone.
+
+### Planned architecture
+
+- Next.js (this repo) for the site, player PWA, console and admin.
+- A TypeScript API (route handlers first; split into Hono or Fastify if needed).
+- Realtime rooms for duo and group games (Cloudflare Durable Objects or Socket.IO).
+- Postgres (Neon) for venues, players, visits, runs, studs ledger and rewards; Redis (Upstash) sorted sets for leaderboards; R2 or S3 for assets.
+- Auth: phone OTP plus Google; guest sessions first.
+- Billing for venues: Razorpay.
+- Anti-cheat: server-issued seeds, input logs replayed on the server, per-visit stud caps, rate limits.
+
+The full plan, game research and data model live in the Tiffin plan doc; the brand lives in the Tiffin design system. Ask the owner for the links if needed.
+
+## Brand and design system
+
+The brand is built from toy bricks: coral, lemon and sky blue on a warm paper ground, big tight black headlines, and brick buttons with a darker 4px bottom lip that shrinks when pressed. Never use the word LEGO or imitate any toy maker's marks; say "bricks" and "studs".
+
+- Tokens and component classes are in `src/app/globals.css`: colours (`--ground`, `--surface`, `--ink`, `--brick-blue|yellow|coral` and their `-deep` partners, `--action`), lips (`--lip-*`), `--lift`, and the `tf-` component classes (`tf-btn`, `tf-chip`, `tf-tile`, `tf-studs`, `tf-code`, `tf-board__row`, `tf-streak__tier`, `tf-progress`, `tf-rail`). Tailwind utilities map to the same tokens (`bg-ground`, `text-muted`, `bg-blue`, and so on). Use them; do not hard-code new colours.
+- Light and dark themes follow `prefers-color-scheme`.
+- Type is Geist (Geist Mono for room and redemption codes only). Headlines are semibold with tight negative tracking. Numbers use tabular numerals (`tf-num`).
+- Corners: 4px for buttons and chips, 6px cards, 12px tiles, 28px app icon. Round shapes are for studs only.
+- Mode colours are fixed: solo is blue, duo is coral, group is yellow.
+- White text is only allowed on `--action` (#2a62e0). Yellow and coral buttons take ink text.
+- Voice: short, warm, a little cheeky. Sentence case. Numbers beat adjectives ("3 more visits for a free coffee").
+- Logo files are in `public/brand/`; the mark is also a React component in `src/components/logo.tsx`.
+
+## Working in this repo
+
+- Package manager: **pnpm**. `pnpm dev`, `pnpm build`, `pnpm lint`.
+- Next.js 16 with the App Router, `src/` directory, Cache Components and Partial Prefetching on (see `next.config.ts`). Tailwind CSS v4.
+- Site-wide constants (name, URL, contact email) are in `src/lib/site.ts`. The domain and email are placeholders until the domain is registered.
+- Keep `pnpm lint` and `pnpm build` clean before pushing. Deploys go to Vercel.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

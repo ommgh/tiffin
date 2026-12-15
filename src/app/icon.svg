@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- App icon / favicon: mark on the warm ground, 28px corner radius. -->
+  <rect width="128" height="128" rx="28" fill="#f5f4f1"/>
+  <g transform="translate(24 22) scale(1.25)">
+    <rect x="17" y="7" width="10" height="8" rx="2.5" fill="#2a62e0"/>
+    <rect x="37" y="7" width="10" height="8" rx="2.5" fill="#2a62e0"/>
+    <rect x="17" y="7" width="10" height="6" rx="2.5" fill="#5b97ff"/>
+    <rect x="37" y="7" width="10" height="6" rx="2.5" fill="#5b97ff"/>
+    <rect x="8" y="13" width="48" height="14" rx="3" fill="#2a62e0"/>
+    <rect x="8" y="13" width="48" height="11" rx="3" fill="#5b97ff"/>
+    <rect x="8" y="29" width="48" height="14" rx="3" fill="#e9a93a"/>
+    <rect x="8" y="29" width="48" height="11" rx="3" fill="#ffd16b"/>
+    <rect x="8" y="45" width="48" height="14" rx="3" fill="#e04a5a"/>
+    <rect x="8" y="45" width="48" height="11" rx="3" fill="#ff6b77"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Tiffin mark: three stacked brick tiers (a tiffin carrier built from toy bricks). Lip = deep shade, 3px. -->
+  <rect x="17" y="7" width="10" height="8" rx="2.5" fill="#2a62e0"/>
+  <rect x="37" y="7" width="10" height="8" rx="2.5" fill="#2a62e0"/>
+  <rect x="17" y="7" width="10" height="6" rx="2.5" fill="#5b97ff"/>
+  <rect x="37" y="7" width="10" height="6" rx="2.5" fill="#5b97ff"/>
+  <rect x="8" y="13" width="48" height="14" rx="3" fill="#2a62e0"/>
+  <rect x="8" y="13" width="48" height="11" rx="3" fill="#5b97ff"/>
+  <rect x="8" y="29" width="48" height="14" rx="3" fill="#e9a93a"/>
+  <rect x="8" y="29" width="48" height="11" rx="3" fill="#ffd16b"/>
+  <rect x="8" y="45" width="48" height="14" rx="3" fill="#e04a5a"/>
+  <rect x="8" y="45" width="48" height="11" rx="3" fill="#ff6b77"/>
+</svg>

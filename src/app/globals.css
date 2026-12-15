@@ -1,26 +1,496 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   Tiffin design tokens. Source of truth: the Tiffin design system
+   (tokens.json). Light by default, dark via prefers-color-scheme.
+   ------------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --ground: #f5f4f1;
+  --surface: #ffffff;
+  --surface-sunken: #ecebe7;
+  --line: #e2e0db;
+  --ink: #141519;
+  --ink-muted: #66686c;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --brick-blue: #5b97ff;
+  --brick-blue-deep: #2a62e0;
+  --brick-blue-shadow: #1c4cbc;
+  --brick-yellow: #ffd16b;
+  --brick-yellow-deep: #e9a93a;
+  --brick-coral: #ff6b77;
+  --brick-coral-deep: #e04a5a;
+
+  --tint-blue: #e7efff;
+  --tint-yellow: #fff3d6;
+  --tint-coral: #ffe3e6;
+
+  --action: var(--brick-blue-deep);
+  --on-action: #ffffff;
+  --positive: #17703f;
+  --critical: #b42335;
+  --focus: #2a62e0;
+
+  --lip-blue: inset 0 -4px 0 0 #1c4cbc, inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+  --lip-yellow: inset 0 -4px 0 0 #e9a93a, inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+  --lip-coral: inset 0 -4px 0 0 #e04a5a, inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+  --lift: 2.4px 6.9px 4.8px 0 rgba(46, 49, 66, 0.15);
+
+  --press-ms: 90ms;
+  --snap-ms: 180ms;
+
+  color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --ground: #121316;
+    --surface: #1b1c20;
+    --surface-sunken: #25262b;
+    --line: #34353a;
+    --ink: #f3f2ee;
+    --ink-muted: #a4a6ab;
+    --tint-blue: #1c2a47;
+    --tint-yellow: #3a3120;
+    --tint-coral: #3a1f23;
+    --positive: #5fd08f;
+    --critical: #ff8a95;
+    --focus: #8bb6ff;
+    --lift: 0 6px 12px 0 rgba(0, 0, 0, 0.45);
   }
 }
 
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-blue: var(--brick-blue);
+  --color-blue-deep: var(--brick-blue-deep);
+  --color-yellow: var(--brick-yellow);
+  --color-yellow-deep: var(--brick-yellow-deep);
+  --color-coral: var(--brick-coral);
+  --color-coral-deep: var(--brick-coral-deep);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-yellow: var(--tint-yellow);
+  --color-tint-coral: var(--tint-coral);
+  --color-action: var(--action);
+  --color-positive: var(--positive);
+
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 28px;
+
+  --shadow-lift: var(--lift);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--brick-yellow);
+  color: #141519;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Type scale (design system: display, h1, h2, h3, label)
+   ------------------------------------------------------------------ */
+@utility type-display {
+  font-size: clamp(44px, 7.2vw, 96px);
+  line-height: 0.94;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+@utility type-h1 {
+  font-size: clamp(32px, 4.4vw, 56px);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+@utility type-h2 {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility type-h3 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility type-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------
+   Components (tf- classes, ported from the design system bundle)
+   ------------------------------------------------------------------ */
+@layer components {
+  .tf-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Brick button: a toy brick with a 4px lip that shrinks on press */
+  .tf-btn {
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font: 600 16px/24px var(--font-sans);
+    letter-spacing: -0.01em;
+    padding: 12px 24px 16px;
+    border-radius: var(--radius-xs);
+    background: var(--action);
+    color: var(--on-action);
+    box-shadow: var(--lip-blue);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform var(--press-ms) ease-out,
+      box-shadow var(--press-ms) ease-out;
+  }
+  .tf-btn:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 -2px 0 0 var(--brick-blue-shadow);
+  }
+  .tf-btn--yellow {
+    background: var(--brick-yellow);
+    color: #141519;
+    box-shadow: var(--lip-yellow);
+  }
+  .tf-btn--yellow:active {
+    box-shadow: inset 0 -2px 0 0 var(--brick-yellow-deep);
+  }
+  .tf-btn--coral {
+    background: var(--brick-coral);
+    color: #141519;
+    box-shadow: var(--lip-coral);
+  }
+  .tf-btn--coral:active {
+    box-shadow: inset 0 -2px 0 0 var(--brick-coral-deep);
+  }
+  .tf-btn--ghost {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 -3px 0 0 var(--line);
+  }
+  .tf-btn--ghost:active {
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 -1px 0 0 var(--line);
+  }
+  .tf-btn--sm {
+    font-size: 14px;
+    line-height: 20px;
+    padding: 8px 16px 12px;
+  }
+  .tf-btn--lg {
+    font-size: 18px;
+    line-height: 24px;
+    padding: 16px 32px 20px;
+  }
+  .tf-btn--studs {
+    position: relative;
+    margin-top: 8px;
+  }
+  .tf-studrow {
+    position: absolute;
+    top: -7px;
+    left: 14px;
+    display: flex;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .tf-studrow i {
+    width: 18px;
+    height: 8px;
+    border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+    background: var(--action);
+    display: block;
+  }
+  .tf-btn--yellow .tf-studrow i {
+    background: var(--brick-yellow);
+  }
+  .tf-btn--coral .tf-studrow i {
+    background: var(--brick-coral);
+  }
+
+  /* Stud: the points unit */
+  .tf-stud {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--brick-yellow);
+    box-shadow: inset 0 -2px 0 0 var(--brick-yellow-deep);
+    display: inline-block;
+    flex: none;
+  }
+  .tf-studs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px 4px 6px;
+    border-radius: 999px;
+    background: var(--tint-yellow);
+    font: 600 14px/20px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  /* Mode chip */
+  .tf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-sunken);
+    font: 600 12px/16px var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+    justify-self: start;
+  }
+  .tf-chip::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--ink-muted);
+  }
+  .tf-chip--solo {
+    background: var(--tint-blue);
+  }
+  .tf-chip--solo::before {
+    background: var(--brick-blue);
+  }
+  .tf-chip--duo {
+    background: var(--tint-coral);
+  }
+  .tf-chip--duo::before {
+    background: var(--brick-coral);
+  }
+  .tf-chip--group {
+    background: var(--tint-yellow);
+  }
+  .tf-chip--group::before {
+    background: var(--brick-yellow-deep);
+  }
+
+  /* Section label: grey uppercase chip */
+  .tf-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-sunken);
+    color: var(--ink-muted);
+    font: 600 12px/16px var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .tf-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--lift);
+  }
+
+  /* Game tile: a brick-topped card */
+  .tf-tile {
+    position: relative;
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--lift);
+    overflow: hidden;
+    transition: transform var(--snap-ms) ease-out;
+  }
+  .tf-tile:hover {
+    transform: translateY(-4px);
+  }
+  .tf-tile__art {
+    height: 72px;
+    position: relative;
+  }
+  @media (min-width: 640px) {
+    .tf-tile__art {
+      height: 96px;
+    }
+  }
+  .tf-tile__art--blue {
+    background: var(--brick-blue);
+    box-shadow: inset 0 -6px 0 0 var(--brick-blue-deep);
+  }
+  .tf-tile__art--yellow {
+    background: var(--brick-yellow);
+    box-shadow: inset 0 -6px 0 0 var(--brick-yellow-deep);
+  }
+  .tf-tile__art--coral {
+    background: var(--brick-coral);
+    box-shadow: inset 0 -6px 0 0 var(--brick-coral-deep);
+  }
+  .tf-tile__studs {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    display: flex;
+    gap: 10px;
+  }
+  .tf-tile__studs i {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 -3px 0 0 rgba(0, 0, 0, 0.12);
+    display: block;
+  }
+
+  /* Leaderboard */
+  .tf-board__row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-xs);
+    font: 400 14px/20px var(--font-sans);
+  }
+  .tf-board__row + .tf-board__row {
+    border-top: 1px solid var(--line);
+  }
+  .tf-board__row.is-you {
+    background: var(--tint-blue);
+    border-top-color: transparent;
+  }
+  .tf-board__row.is-you + .tf-board__row {
+    border-top-color: transparent;
+  }
+  .tf-board__rank {
+    font-weight: 600;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tf-board__rank--1 {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-xs);
+    background: var(--brick-yellow);
+    box-shadow: inset 0 -2px 0 0 var(--brick-yellow-deep);
+    color: #141519;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+  }
+
+  /* Streak tiers: weeks stacked like a tiffin carrier */
+  .tf-streak__tier {
+    height: 14px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-sunken);
+  }
+  .tf-streak__tier.is-on:nth-child(3n + 1) {
+    background: var(--brick-coral);
+    box-shadow: inset 0 -3px 0 0 var(--brick-coral-deep);
+  }
+  .tf-streak__tier.is-on:nth-child(3n + 2) {
+    background: var(--brick-yellow);
+    box-shadow: inset 0 -3px 0 0 var(--brick-yellow-deep);
+  }
+  .tf-streak__tier.is-on:nth-child(3n) {
+    background: var(--brick-blue);
+    box-shadow: inset 0 -3px 0 0 var(--brick-blue-deep);
+  }
+  .tf-streak__tier.is-frozen {
+    background: var(--tint-blue);
+    box-shadow: inset 0 0 0 1px var(--brick-blue);
+  }
+
+  /* Reward progress */
+  .tf-progress {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  .tf-progress i {
+    height: 10px;
+    border-radius: 2px;
+    background: var(--surface-sunken);
+    display: block;
+  }
+  .tf-progress i.is-on {
+    background: var(--brick-yellow);
+    box-shadow: inset 0 -2px 0 0 var(--brick-yellow-deep);
+  }
+
+  /* Room code cells */
+  .tf-code {
+    display: inline-flex;
+    gap: 8px;
+  }
+  .tf-code span {
+    width: 52px;
+    height: 60px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 -3px 0 0 var(--line);
+    display: grid;
+    place-items: center;
+    font: 600 28px/32px var(--font-mono);
+    color: var(--ink);
+  }
+
+  /* Dashed colour rail (from the reference footer) */
+  .tf-rail {
+    height: 8px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--brick-blue) 0 48px,
+      transparent 48px 64px,
+      var(--brick-yellow) 64px 112px,
+      transparent 112px 128px,
+      var(--brick-coral) 128px 176px,
+      transparent 176px 192px
+    );
+  }
 }
