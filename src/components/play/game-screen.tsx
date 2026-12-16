@@ -9,7 +9,13 @@ import type { GameModule, GameResult } from "@/games/core/types";
 import { loaders } from "@/games/registry";
 import { gameById } from "@/lib/games";
 import { freshSeed, hashSeed } from "@/lib/play/rng";
-import { recordRun, useNow, usePlayer, activeVisit, type RunOutcome } from "@/lib/play/store";
+import {
+  recordRun,
+  useNow,
+  usePlayer,
+  activeVisit,
+  type RunOutcome,
+} from "@/lib/play/store";
 import { DEMO_TABLE } from "@/lib/play/venues";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +40,10 @@ export function GameScreen({ id }: { id: string }) {
   const [score, setScore] = useState(0);
   const [touched, setTouched] = useState(false);
   const [seed, setSeed] = useState(0);
-  const [end, setEnd] = useState<{ result: GameResult; out: RunOutcome } | null>(null);
+  const [end, setEnd] = useState<{
+    result: GameResult;
+    out: RunOutcome;
+  } | null>(null);
   const host = useRef<GameHost | null>(null);
   const [hostReady, setHostReady] = useState(false);
   const phaseRef = useRef(phase);
@@ -72,7 +81,10 @@ export function GameScreen({ id }: { id: string }) {
     const sound = getSound();
     sound.unlock();
     sound.play("ui-tap");
-    const s = mod?.kind === "pixi" && mod.dailySeed ? hashSeed(`daily:${today()}`) : freshSeed();
+    const s =
+      mod?.kind === "pixi" && mod.dailySeed
+        ? hashSeed(`daily:${today()}`)
+        : freshSeed();
     setSeed(s);
     setScore(0);
     setTouched(false);
@@ -86,7 +98,10 @@ export function GameScreen({ id }: { id: string }) {
   }, [mod, reduced]);
 
   const finish = useCallback(
-    (result: GameResult, run: { seed: number; ticks: number; inputs: number }) => {
+    (
+      result: GameResult,
+      run: { seed: number; ticks: number; inputs: number },
+    ) => {
       const out = recordRun({
         game: id,
         score: result.score,
@@ -108,7 +123,15 @@ export function GameScreen({ id }: { id: string }) {
     [id],
   );
 
-  const onOver = useCallback((run: RunRecord) => finish(run.result, { seed: run.seed, ticks: run.ticks, inputs: run.inputs.length }), [finish]);
+  const onOver = useCallback(
+    (run: RunRecord) =>
+      finish(run.result, {
+        seed: run.seed,
+        ticks: run.ticks,
+        inputs: run.inputs.length,
+      }),
+    [finish],
+  );
 
   // pause when the phone locks or the tab hides
   useEffect(() => {
@@ -141,7 +164,9 @@ export function GameScreen({ id }: { id: string }) {
       <div className="fixed inset-0 tf-backdrop-plain">
         <Sheet>
           <ModeChip mode={meta.mode} />
-          <h1 className="text-3xl font-semibold tracking-[-0.04em]">{meta.name}</h1>
+          <h1 className="text-3xl font-semibold tracking-[-0.04em]">
+            {meta.name}
+          </h1>
           <p className="text-muted-foreground">{meta.blurb}</p>
           <p className="font-semibold">Coming soon to the table.</p>
           <Link href="/play" className="tf-btn w-full">
@@ -152,146 +177,257 @@ export function GameScreen({ id }: { id: string }) {
     );
 
   return (
-    <div className={cn("fixed inset-0 overflow-hidden select-none", `tf-backdrop-${backdrop}`)}>
-      {mod?.kind === "pixi" && (
-        <GameCanvas
-          game={mod}
-          reducedMotion={reduced}
-          onHost={onHost}
-          onScore={setScore}
-          onOver={onOver}
-          onFirstInput={() => setTouched(true)}
-          className="absolute inset-0"
-        />
-      )}
+    // Games are drawn for a phone held upright. On a wider screen (a laptop, a tablet, a phone on its
+    // side) they sit in a phone-shaped column in the middle instead of stretching edge to edge.
+    <div className="fixed inset-0 overflow-hidden bg-ground select-none">
+      <div
+        className={cn(
+          "relative mx-auto h-full w-full max-w-[min(480px,calc(100dvh*0.62))] min-w-[min(100%,320px)] overflow-hidden",
+          "sm:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_24px_60px_-12px_rgb(0_0_0/0.35)]",
+          `tf-backdrop-${backdrop}`,
+        )}
+      >
+        {mod?.kind === "pixi" && (
+          <GameCanvas
+            game={mod}
+            reducedMotion={reduced}
+            onHost={onHost}
+            onScore={setScore}
+            onOver={onOver}
+            onFirstInput={() => setTouched(true)}
+            className="absolute inset-0"
+          />
+        )}
 
-      {ReactGame && (phase === "playing" || phase === "result") && (
-        <div className="absolute inset-0 overflow-y-auto">
-          <ReactGame key={seed} seed={seed} reducedMotion={reduced} onDone={(r) => finish(r, { seed, ticks: 0, inputs: 0 })} />
-        </div>
-      )}
-
-      {/* HUD */}
-      {(phase === "playing" || phase === "paused") && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between px-4 pt-[max(env(safe-area-inset-top),12px)]">
-          {mod?.kind === "pixi" ? (
-            <button type="button" onClick={pause} className="tf-btn tf-btn--ghost tf-btn--sm pointer-events-auto min-h-11 !px-3" aria-label="Pause">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-                <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" />
-                <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" />
-              </svg>
-            </button>
-          ) : (
-            <Link href="/play" className="tf-btn tf-btn--ghost tf-btn--sm pointer-events-auto min-h-11 !px-3" aria-label="Quit">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-              </svg>
-            </Link>
-          )}
-          {mod?.kind === "pixi" && !mod.hideScore && (
-            <div className="flex flex-col items-center">
-              <span
-                key={score}
-                className={cn(
-                  "tf-num tf-bump text-5xl leading-none font-semibold tracking-[-0.04em]",
-                  backdrop === "scene" ? "text-white [text-shadow:0_2px_0_rgb(0_0_0/0.35),0_0_12px_rgb(0_0_0/0.25)]" : "text-ink",
-                )}
-              >
-                {score}
-              </span>
-              <span
-                className={cn(
-                  "mt-1 text-xs font-semibold tracking-[0.06em] uppercase",
-                  backdrop === "scene" ? "text-white/90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]" : "text-muted-foreground",
-                )}
-              >
-                {mod.scoreLabel ?? "score"}
-              </span>
-            </div>
-          )}
-          <span className="tf-studs pointer-events-auto opacity-90" title={visit ? "Earning studs at your table" : "Practice: no studs"}>
-            <Stud />
-            {visit ? "On" : "Practice"}
-          </span>
-        </div>
-      )}
-
-      {phase === "playing" && !touched && mod?.kind === "pixi" && best !== undefined && !mod.hideScore && (
-        <p className="pointer-events-none absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),20px)] text-center text-sm font-semibold text-muted-foreground tf-num">
-          Your best is {best}
-        </p>
-      )}
-
-      {/* Ready */}
-      {(phase === "ready" || phase === "loading") && (
-        <Sheet
-          title={
-            <div className="flex h-full w-full items-center justify-center" style={{ background: artBg(id) }}>
-              <GameArt id={id} fit="slice" className="tf-rise h-full w-full" />
-            </div>
-          }
-        >
-          <div className="flex items-center gap-2">
-            <ModeChip mode={meta.mode} />
-            <span className="text-xs text-muted-foreground">{meta.players}</span>
+        {ReactGame && (phase === "playing" || phase === "result") && (
+          <div className="absolute inset-0 overflow-y-auto">
+            <ReactGame
+              key={seed}
+              seed={seed}
+              reducedMotion={reduced}
+              onDone={(r) => finish(r, { seed, ticks: 0, inputs: 0 })}
+            />
           </div>
-          <h1 className="text-3xl font-semibold tracking-[-0.04em]">{meta.name}</h1>
-          <p className="text-base leading-6 text-muted-foreground">{meta.howTo}</p>
-          {best !== undefined && <p className="text-sm font-semibold tf-num">Your best: {best}</p>}
-          <button
-            type="button"
-            onClick={start}
-            disabled={phase === "loading" || (mod?.kind === "pixi" && !hostReady)}
-            className="tf-btn tf-btn--lg mt-2 w-full disabled:opacity-60"
-          >
-            {phase === "loading" ? "Loading" : "Play"}
-          </button>
-          <div className="flex items-center justify-between gap-3">
-            <Link href="/play" className="text-sm font-semibold text-muted-foreground underline-offset-4 hover:underline">
-              All games
-            </Link>
-            {p && now && !visit && (
-              <Link href={`/t/${DEMO_TABLE}`} className="text-sm font-semibold text-action underline-offset-4 hover:underline">
-                Practice round. Earn studs at a table
+        )}
+
+        {/* HUD */}
+        {(phase === "playing" || phase === "paused") && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between px-4 pt-[max(env(safe-area-inset-top),12px)]">
+            {mod?.kind === "pixi" ? (
+              <button
+                type="button"
+                onClick={pause}
+                className="tf-btn tf-btn--ghost tf-btn--sm pointer-events-auto min-h-11 !px-3"
+                aria-label="Pause"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+                  <rect
+                    x="6"
+                    y="4"
+                    width="4"
+                    height="16"
+                    rx="1"
+                    fill="currentColor"
+                  />
+                  <rect
+                    x="14"
+                    y="4"
+                    width="4"
+                    height="16"
+                    rx="1"
+                    fill="currentColor"
+                  />
+                </svg>
+              </button>
+            ) : (
+              <Link
+                href="/play"
+                className="tf-btn tf-btn--ghost tf-btn--sm pointer-events-auto min-h-11 !px-3"
+                aria-label="Quit"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden
+                >
+                  <path
+                    d="M6 6l12 12M18 6L6 18"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </Link>
             )}
+            {mod?.kind === "pixi" && !mod.hideScore && (
+              <div className="flex flex-col items-center">
+                <span
+                  key={score}
+                  className={cn(
+                    "tf-num tf-bump text-5xl leading-none font-semibold tracking-[-0.04em]",
+                    backdrop === "scene"
+                      ? "text-white [text-shadow:0_2px_0_rgb(0_0_0/0.35),0_0_12px_rgb(0_0_0/0.25)]"
+                      : "text-ink",
+                  )}
+                >
+                  {score}
+                </span>
+                <span
+                  className={cn(
+                    "mt-1 text-xs font-semibold tracking-[0.06em] uppercase",
+                    backdrop === "scene"
+                      ? "text-white/90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {mod.scoreLabel ?? "score"}
+                </span>
+              </div>
+            )}
+            <span
+              className="tf-studs pointer-events-auto opacity-90"
+              title={
+                visit ? "Earning studs at your table" : "Practice: no studs"
+              }
+            >
+              <Stud />
+              {visit ? "On" : "Practice"}
+            </span>
           </div>
-        </Sheet>
-      )}
+        )}
 
-      {/* Paused */}
-      {phase === "paused" && (
-        <Sheet>
-          <h2 className="text-3xl font-semibold tracking-[-0.04em]">Paused</h2>
-          <p className="text-muted-foreground">Your round is waiting.</p>
-          <button type="button" onClick={resume} className="tf-btn tf-btn--lg w-full">
-            Keep playing
-          </button>
-          <Link href="/play" className="tf-btn tf-btn--ghost w-full">
-            Quit to games
-          </Link>
-        </Sheet>
-      )}
+        {phase === "playing" &&
+          !touched &&
+          mod?.kind === "pixi" &&
+          best !== undefined &&
+          !mod.hideScore && (
+            <p className="pointer-events-none absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),20px)] text-center text-sm font-semibold text-muted-foreground tf-num">
+              Your best is {best}
+            </p>
+          )}
 
-      {/* Result */}
-      {phase === "result" && end && <ResultSheet end={end} best={best} onAgain={start} visitOn={!!visit} />}
+        {/* Ready */}
+        {(phase === "ready" || phase === "loading") && (
+          <Sheet
+            title={
+              <div
+                className="flex h-full w-full items-center justify-center"
+                style={{ background: artBg(id) }}
+              >
+                <GameArt
+                  id={id}
+                  fit="slice"
+                  className="tf-rise h-full w-full"
+                />
+              </div>
+            }
+          >
+            <div className="flex items-center gap-2">
+              <ModeChip mode={meta.mode} />
+              <span className="text-xs text-muted-foreground">
+                {meta.players}
+              </span>
+            </div>
+            <h1 className="text-3xl font-semibold tracking-[-0.04em]">
+              {meta.name}
+            </h1>
+            <p className="text-base leading-6 text-muted-foreground">
+              {meta.howTo}
+            </p>
+            {best !== undefined && (
+              <p className="text-sm font-semibold tf-num">Your best: {best}</p>
+            )}
+            <button
+              type="button"
+              onClick={start}
+              disabled={
+                phase === "loading" || (mod?.kind === "pixi" && !hostReady)
+              }
+              className="tf-btn tf-btn--lg mt-2 w-full disabled:opacity-60"
+            >
+              {phase === "loading" ? "Loading" : "Play"}
+            </button>
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href="/play"
+                className="text-sm font-semibold text-muted-foreground underline-offset-4 hover:underline"
+              >
+                All games
+              </Link>
+              {p && now && !visit && (
+                <Link
+                  href={`/t/${DEMO_TABLE}`}
+                  className="text-sm font-semibold text-action underline-offset-4 hover:underline"
+                >
+                  Practice round. Earn studs at a table
+                </Link>
+              )}
+            </div>
+          </Sheet>
+        )}
+
+        {/* Paused */}
+        {phase === "paused" && (
+          <Sheet>
+            <h2 className="text-3xl font-semibold tracking-[-0.04em]">
+              Paused
+            </h2>
+            <p className="text-muted-foreground">Your round is waiting.</p>
+            <button
+              type="button"
+              onClick={resume}
+              className="tf-btn tf-btn--lg w-full"
+            >
+              Keep playing
+            </button>
+            <Link href="/play" className="tf-btn tf-btn--ghost w-full">
+              Quit to games
+            </Link>
+          </Sheet>
+        )}
+
+        {/* Result */}
+        {phase === "result" && end && (
+          <ResultSheet
+            end={end}
+            best={best}
+            onAgain={start}
+            visitOn={!!visit}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-function Sheet({ children, title }: { children: React.ReactNode; title?: React.ReactNode }) {
+function Sheet({
+  children,
+  title,
+}: {
+  children: React.ReactNode;
+  title?: React.ReactNode;
+}) {
   if (title)
     return (
       <div className="absolute inset-0 flex flex-col items-center bg-ground">
-        <div className="w-full flex-1">{title}</div>
+        {/* min-h-0 and an absolute fill stop the art's own height from pushing the card off screen */}
+        <div className="relative min-h-0 w-full flex-1 overflow-hidden">
+          <div className="absolute inset-0">{title}</div>
+        </div>
         <div className="-mt-6 flex w-full justify-center px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
-          <div className="tf-card tf-rise flex w-full max-w-md flex-col gap-3 p-5">{children}</div>
+          <div className="tf-card tf-rise flex w-full max-w-md flex-col gap-3 p-5">
+            {children}
+          </div>
         </div>
       </div>
     );
   return (
     <div className="absolute inset-0 flex items-end justify-center bg-[rgba(20,21,25,0.18)] p-3 pb-[max(env(safe-area-inset-bottom),12px)] sm:items-center">
-      <div className="tf-card tf-rise flex w-full max-w-md flex-col gap-3 p-5">{children}</div>
+      <div className="tf-card tf-rise flex w-full max-w-md flex-col gap-3 p-5">
+        {children}
+      </div>
     </div>
   );
 }
@@ -313,11 +449,17 @@ function ResultSheet({
   return (
     <Sheet>
       {duo ? (
-        <h2 className="tf-pop text-3xl leading-tight font-semibold tracking-[-0.04em] text-balance">{result.line}</h2>
+        <h2 className="tf-pop text-3xl leading-tight font-semibold tracking-[-0.04em] text-balance">
+          {result.line}
+        </h2>
       ) : (
         <div className="flex items-end gap-3">
-          <span className="tf-pop tf-num text-7xl leading-none font-semibold tracking-[-0.05em]">{result.score}</span>
-          <span className="pb-2 text-lg font-semibold text-muted-foreground">{result.unit ?? "points"}</span>
+          <span className="tf-pop tf-num text-7xl leading-none font-semibold tracking-[-0.05em]">
+            {result.score}
+          </span>
+          <span className="pb-2 text-lg font-semibold text-muted-foreground">
+            {result.unit ?? "points"}
+          </span>
           {out.isBest && (
             <span className="tf-pop mb-3 ml-auto rounded-[4px] bg-yellow px-2 py-1 text-xs font-semibold tracking-[0.06em] text-[#141519] uppercase shadow-[inset_0_-2px_0_0_var(--brick-yellow-deep)]">
               New best
@@ -338,7 +480,11 @@ function ResultSheet({
       {out.awards.length > 0 ? (
         <ul className="flex flex-col gap-1 rounded-md bg-tint-yellow p-3">
           {out.awards.map((a, i) => (
-            <li key={i} className="tf-rise flex items-center justify-between text-sm" style={{ animationDelay: `${150 + i * 120}ms` }}>
+            <li
+              key={i}
+              className="tf-rise flex items-center justify-between text-sm"
+              style={{ animationDelay: `${150 + i * 120}ms` }}
+            >
               <span>{a.reason}</span>
               <span className="tf-num font-semibold">+{a.studs}</span>
             </li>
@@ -360,11 +506,18 @@ function ResultSheet({
         </p>
       ) : (
         <p className="rounded-md bg-sunken p-3 text-sm leading-5 text-muted-foreground">
-          {visitOn ? "You've hit this visit's stud limit for games. Beat your best to earn more." : "No studs this round."}
+          {visitOn
+            ? "You've hit this visit's stud limit for games. Beat your best to earn more."
+            : "No studs this round."}
         </p>
       )}
 
-      <button type="button" onClick={onAgain} className="tf-btn tf-btn--lg w-full" autoFocus>
+      <button
+        type="button"
+        onClick={onAgain}
+        className="tf-btn tf-btn--lg w-full"
+        autoFocus
+      >
         Play again
       </button>
       <div className="grid grid-cols-2 gap-2">
