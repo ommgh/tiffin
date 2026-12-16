@@ -104,7 +104,8 @@ export class AirHockeyView implements GameView<AirHockeySim, HockeyEvent> {
     this.table.position.set(this.ox, this.oy);
     this.table.scale.set(this.s);
     this.big.place(w, h, Math.min(150, h * 0.17));
-    this.hint.place(w, h, h * 0.3);
+    // below each mallet, between it and the goal, so the hint never sits on the mallet
+    this.hint.place(w, h, H * 0.41 * this.s);
     this.scoreA.position.set(W - 46, H / 2 + 44);
     this.scoreB.position.set(46, H / 2 - 44);
     this.drawField();
