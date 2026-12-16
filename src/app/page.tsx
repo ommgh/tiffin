@@ -87,7 +87,7 @@ function Nav() {
     <header className="sticky top-3 z-40 px-3">
       {/* one spacing rule: 12px between the bar's edge and anything in it, on every side */}
       <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-6 rounded-[14px] bg-surface/75 px-3 shadow-[0_10px_30px_-18px_rgba(46,49,66,0.35)] ring-1 ring-line/80 backdrop-blur-xl">
-        <a href="#top" className="flex h-10 items-center pl-1 text-[22px]" aria-label="Tiffin home">
+        <a href="#top" className="flex h-10 items-center pl-0.5 text-[22px]" aria-label="Tiffin home">
           <Logo />
         </a>
         <div className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
