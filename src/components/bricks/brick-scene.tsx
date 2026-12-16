@@ -84,7 +84,8 @@ export function Imprint({ p, text, size = 34 }: { p: Projected; text: string; si
         textAnchor="middle"
         dominantBaseline="middle"
         fill={PALETTE[tone].ink}
-        style={{ font: `600 ${size}px var(--font-sans)`, letterSpacing: "-0.02em" }}
+        // imprints are brand type: Bungee, one weight
+        style={{ font: `400 ${size}px var(--font-heading)`, letterSpacing: "0.01em" }}
       >
         {text}
       </text>

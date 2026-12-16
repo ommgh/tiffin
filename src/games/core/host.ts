@@ -13,7 +13,7 @@ type Listeners = {
   onFirstInput?: () => void;
 };
 
-const isDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+const isDark = () => document.documentElement.dataset.theme === "dark";
 
 function readFont(el: HTMLElement): string[] {
   // read from the game's own element: games use the game font, not the brand body font

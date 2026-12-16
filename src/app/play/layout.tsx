@@ -8,10 +8,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f4f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#121316" },
-  ],
+  // light by default; the theme switch doesn't change the browser bar
+  themeColor: "#f5f4f1",
 };
 
 export default function PlayLayout({ children }: LayoutProps<"/play">) {

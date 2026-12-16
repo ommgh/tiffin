@@ -305,7 +305,8 @@ export function BrickStack() {
         {phase !== "playing" && (
           <div className="pointer-events-none absolute inset-x-0 bottom-24 flex flex-col items-center gap-3 px-6 text-center">
             {phase === "over" ? (
-              <>
+              // a solid card behind the result, so it reads over the tower in light and dark
+              <div className="flex flex-col items-center gap-2 rounded-[10px] bg-surface/95 px-5 py-4 text-ink shadow-[0_12px_30px_-12px_rgba(0,0,0,0.45)] ring-1 ring-line backdrop-blur">
                 <p className="type-h2">
                   {score} {score === 1 ? "brick" : "bricks"} high
                 </p>
@@ -313,7 +314,7 @@ export function BrickStack() {
                   {score >= best && score > 0 ? "New best. " : ""}At a Tiffin table, that run earns studs.
                 </p>
                 <span className="tf-btn tf-btn--sm mt-1">Again</span>
-              </>
+              </div>
             ) : (
               <>
                 <span className="tf-btn tf-btn--yellow tf-btn--sm">Tap to play</span>

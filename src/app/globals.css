@@ -2,11 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ------------------------------------------------------------------
    Tiffin design tokens. Source of truth: the Tiffin design system
-   (tokens.json). Light by default, dark via prefers-color-scheme.
+   (tokens.json). Light by default; dark when <html data-theme="dark"> (set by the theme switch).
    ------------------------------------------------------------------ */
 :root {
   --ground: #f5f4f1;
@@ -37,7 +37,7 @@
   --press-ms: 90ms;
   --snap-ms: 180ms;
 
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* shadcn/ui variables, mapped onto the Tiffin tokens so registry components stay on brand */
   --background: var(--ground);
@@ -66,8 +66,7 @@
   --radius: 0.375rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     --ground: #121316;
     --surface: #1b1c20;
     --surface-sunken: #25262b;
@@ -81,8 +80,9 @@
     --critical: #ff8a95;
     --focus: #8bb6ff;
     --lift: 0 6px 12px 0 rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
   }
-}
+
 
 @theme inline {
   --color-ground: var(--ground);
@@ -637,13 +637,12 @@ body {
     radial-gradient(120% 60% at 50% 105%, #ffe9b8 0%, transparent 60%),
     linear-gradient(180deg, #cfe0ff 0%, #e6efff 45%, #f6f4ef 100%);
 }
-@media (prefers-color-scheme: dark) {
-  .tf-app-bg {
+:root[data-theme="dark"] .tf-app-bg {
     background:
       radial-gradient(120% 60% at 50% 105%, #3a3120 0%, transparent 60%),
       linear-gradient(180deg, #16233f 0%, #151b29 50%, #121316 100%);
   }
-}
+
 
 /* ------------------------------------------------------------------
    Player app
@@ -700,13 +699,12 @@ body {
   background:
     radial-gradient(90% 60% at 50% 50%, var(--surface) 0%, var(--ground) 100%);
 }
-@media (prefers-color-scheme: dark) {
-  .tf-backdrop-sky {
+:root[data-theme="dark"] .tf-backdrop-sky {
     background:
       radial-gradient(120% 50% at 50% 108%, #3a3120 0%, transparent 60%),
       linear-gradient(180deg, #13203b 0%, #161c2b 50%, #121316 100%);
   }
-}
+
 @keyframes tf-pop {
   0% {
     transform: scale(0.6);

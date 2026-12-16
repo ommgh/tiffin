@@ -24,14 +24,15 @@ export function Mark({ className, title }: MarkProps) {
   );
 }
 
-/** Mark plus the lowercase wordmark. */
+/** Mark plus the wordmark, set in the brand heading face (Bungee). */
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`inline-flex items-center gap-[0.3em] font-semibold leading-none tracking-[-0.03em] text-ink ${className}`}
-    >
-      <Mark className="h-[1.15em] w-auto" />
-      tiffin
+    <span className={`inline-flex items-center gap-[0.32em] leading-none text-ink ${className}`}>
+      <Mark className="block h-[1.2em] w-auto flex-none" />
+      {/* Bungee is all caps with tall caps; a small nudge centres it on the mark */}
+      <span className="block translate-y-[0.04em] font-[family-name:var(--font-heading)] text-[0.9em] tracking-[0.01em]">
+        tiffin
+      </span>
     </span>
   );
 }

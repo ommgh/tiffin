@@ -1,13 +1,14 @@
-import { Activity, Check, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Activity, Check, Coffee, Dices, Gamepad2, Gift, ScanLine, ShieldCheck, SlidersHorizontal, type LucideIcon } from "lucide-react";
 
 import { BrickStack } from "@/components/brick-stack";
 import { BrickButton3D } from "@/components/bricks/brick-button";
 import { Brick3D, BrickScene } from "@/components/bricks/brick-scene";
 import { ActivityFeed } from "@/components/landing/activity-feed";
-import { FakeQr } from "@/components/landing/fake-qr";
 import { GlowCard } from "@/components/landing/glow-card";
 import { Phone } from "@/components/landing/phone";
+import { TableQr } from "@/components/landing/table-qr";
 import { Logo, Mark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import RotatingText from "@/components/RotatingText";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { DotPattern } from "@/components/ui/dot-pattern";
@@ -25,6 +26,7 @@ const brick = {
   coral: "bg-coral shadow-[inset_0_-3px_0_0_var(--brick-coral-deep)]",
 } as const;
 const modeTone = { solo: "blue", duo: "coral", group: "yellow" } as const;
+const stud = { blue: "bg-blue", yellow: "bg-yellow", coral: "bg-coral" } as const;
 
 function Studs() {
   return (
@@ -36,10 +38,17 @@ function Studs() {
   );
 }
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
+type Tone = keyof typeof brick;
+
+/** A section label: a tiny two-stud brick with an icon on it, then the words. */
+function Eyebrow({ children, icon: Icon, tone }: { children: React.ReactNode; icon: LucideIcon; tone: Tone }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-surface/70 px-3 py-1 text-[13px] font-medium text-muted-foreground ring-1 ring-line backdrop-blur">
-      <span className="size-1.5 rounded-full bg-coral" aria-hidden />
+    <span className="inline-flex items-center gap-2 rounded-full bg-surface/70 py-1 pr-3 pl-1.5 text-[13px] font-medium text-muted-foreground ring-1 ring-line backdrop-blur">
+      <span className={cn("relative mt-[3px] grid size-[22px] place-items-center rounded-[4px] text-[#141519]", brick[tone])} aria-hidden>
+        <span className={cn("absolute -top-[3px] left-[4px] h-[4px] w-[5px] rounded-t-[2px]", stud[tone])} />
+        <span className={cn("absolute -top-[3px] right-[4px] h-[4px] w-[5px] rounded-t-[2px]", stud[tone])} />
+        <Icon className="relative -mt-[2px] size-[13px]" strokeWidth={2.6} />
+      </span>
       {children}
     </span>
   );
@@ -47,18 +56,24 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 function SectionHead({
   eyebrow,
+  icon,
+  tone,
   title,
   body,
   center,
 }: {
   eyebrow: string;
+  icon: LucideIcon;
+  tone: Tone;
   title: React.ReactNode;
   body?: React.ReactNode;
   center?: boolean;
 }) {
   return (
     <BlurFade inView className={cn("max-w-2xl", center && "mx-auto text-center")}>
-      <Eyebrow>{eyebrow}</Eyebrow>
+      <Eyebrow icon={icon} tone={tone}>
+        {eyebrow}
+      </Eyebrow>
       <h2 className="type-h1 mt-5 text-balance">{title}</h2>
       {body && <p className="mt-4 text-lg leading-7 text-pretty text-muted-foreground">{body}</p>}
     </BlurFade>
@@ -70,8 +85,9 @@ function SectionHead({
 function Nav() {
   return (
     <header className="sticky top-3 z-40 px-3">
-      <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-6 rounded-[14px] bg-surface/75 pr-2 pl-4 shadow-[0_10px_30px_-18px_rgba(46,49,66,0.35)] ring-1 ring-line/80 backdrop-blur-xl">
-        <a href="#top" className="text-[22px]" aria-label="Tiffin home">
+      {/* one spacing rule: 12px between the bar's edge and anything in it, on every side */}
+      <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-6 rounded-[14px] bg-surface/75 px-3 shadow-[0_10px_30px_-18px_rgba(46,49,66,0.35)] ring-1 ring-line/80 backdrop-blur-xl">
+        <a href="#top" className="flex h-10 items-center pl-1 text-[22px]" aria-label="Tiffin home">
           <Logo />
         </a>
         <div className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
@@ -80,9 +96,12 @@ function Nav() {
           <a className="transition-colors hover:text-ink" href="#rewards">Rewards</a>
           <a className="transition-colors hover:text-ink" href="#cafes">For cafes</a>
         </div>
-        <a href="#cafes" className="tf-btn tf-btn--sm">
-          Get Tiffin
-        </a>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <a href="#cafes" className="tf-btn tf-btn--sm h-10">
+            Get Tiffin
+          </a>
+        </div>
       </nav>
     </header>
   );
@@ -102,7 +121,9 @@ function Hero() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pt-16 pb-10 md:pt-24 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
         <div>
           <BlurFade delay={0.05}>
-            <Eyebrow>Table games for cafes and restaurants</Eyebrow>
+            <Eyebrow icon={Dices} tone="yellow">
+              Table games for cafes and restaurants
+            </Eyebrow>
           </BlurFade>
           <BlurFade delay={0.12}>
             <h1 className="type-display mt-7">
@@ -225,7 +246,7 @@ const steps = [
     body: "The phone camera opens Tiffin in the browser. Play as a guest, and sign up only to keep your studs.",
     art: (
       <div className="relative flex items-center gap-4 rounded-[10px] bg-surface p-4 shadow-[0_10px_30px_-18px_rgba(46,49,66,0.4)] ring-1 ring-line">
-        <FakeQr size={84} />
+        <TableQr value={site.demoTableUrl} size={92} />
         <div>
           <Mark className="size-6" />
           <p className="mt-2 text-sm font-semibold">Table 7</p>
@@ -280,6 +301,8 @@ function HowItWorks() {
     <section id="how" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-28 pb-10 md:pt-36">
       <SectionHead
         eyebrow="How it works"
+        icon={ScanLine}
+        tone="blue"
         title="Scan. Play. Snack."
         body="Nothing to download and nothing to sign before the first game. The whole thing fits inside the wait for a coffee."
       />
@@ -326,6 +349,8 @@ function Games() {
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead
           eyebrow="Games"
+        icon={Gamepad2}
+        tone="coral"
           title="Ten games on the menu. All one-thumb, all quick."
           body="Short score-chasers for one, head-to-heads for two, and party games for the whole table."
         />
@@ -379,6 +404,8 @@ function Rewards() {
         <div>
           <SectionHead
             eyebrow="Rewards"
+        icon={Gift}
+        tone="yellow"
             title="Come back, stack up."
             body="Everyone earns something on every run, not just whoever tops the board."
           />
@@ -451,6 +478,8 @@ function ForCafes() {
     <section id="cafes" className="relative scroll-mt-24 mx-auto max-w-6xl px-5 pt-36 pb-10 md:pt-44">
       <SectionHead
         eyebrow="For cafes and restaurants"
+        icon={Coffee}
+        tone="blue"
         title="Ten minutes to set up. No hardware."
         body="Sign up, pick your treats and print a QR card for each table. Guests do the rest, and come back next week."
       />
@@ -582,9 +611,9 @@ function ForCafes() {
 
 function ClosingCta() {
   return (
-    <section className="relative mx-auto max-w-6xl px-5 pt-36 pb-24 md:pt-44">
+    <section className="relative mx-auto max-w-5xl px-5 pt-24 pb-16 md:pt-28">
       <BlurFade inView>
-        <div className="relative overflow-hidden rounded-[28px] bg-surface/70 px-6 py-20 text-center ring-1 ring-line md:py-28">
+        <div className="relative overflow-hidden rounded-[20px] bg-surface/70 px-6 py-10 text-center ring-1 ring-line md:py-12">
           <DotPattern
             width={20}
             height={20}
@@ -597,7 +626,7 @@ function ClosingCta() {
           />
           <div className="relative">
             <BrickScene
-              className="mx-auto h-28 w-auto"
+              className="mx-auto h-16 w-auto"
               camera={{ scale: 22 }}
               bricks={[
                 { w: 4, d: 2, tone: "coral" },
@@ -605,12 +634,12 @@ function ClosingCta() {
                 { w: 4, d: 2, tone: "blue", y: 2.4 },
               ]}
             />
-            <h2 className="type-display mx-auto mt-8 max-w-3xl text-balance">Turn the wait into the best bit.</h2>
-            <p className="mx-auto mt-6 max-w-md text-lg leading-7 text-muted-foreground">
+            <h2 className="type-h1 mx-auto mt-5 max-w-2xl text-balance">Turn the wait into the best bit.</h2>
+            <p className="mx-auto mt-3 max-w-md text-base leading-6 text-muted-foreground">
               Free for guests, always. Setting up your cafe takes ten minutes.
             </p>
-            <div className="mt-10 flex flex-col items-center gap-4">
-              <BrickButton3D href={pilotHref} label="Bring Tiffin to your cafe" className="w-[min(100%,380px)]" />
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <BrickButton3D href={pilotHref} label="Bring Tiffin to your cafe" className="w-[min(100%,360px)]" />
               <a href="#top" className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-ink hover:underline">
                 or play a round first
               </a>

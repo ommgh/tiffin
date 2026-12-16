@@ -6,4 +6,6 @@ export const site = {
   // Placeholder until the domain is registered. Change it in one place here.
   url: "https://playtiffin.com",
   contactEmail: "hello@playtiffin.com",
+  // The demo table the landing page QR opens. Points at the live preview until the domain is registered.
+  demoTableUrl: "https://tiffin-weld.vercel.app/t/CK07",
 };

@@ -11,7 +11,7 @@ export function BrickButton3D({
   href,
   label,
   tone = "action",
-  studs = 7,
+  studs = 8,
   className,
 }: {
   href: string;
@@ -25,7 +25,7 @@ export function BrickButton3D({
       <BrickScene
         bricks={[{ w: studs, d: 2, tone, imprint: label }]}
         camera={{ yaw: -14, pitch: 30, scale: 40 }}
-        imprintSize={50}
+        imprintSize={42}
         pad={6}
         className="h-auto w-full"
       />
