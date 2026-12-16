@@ -6,7 +6,7 @@ const game: PixiGame<QuickDrawSim, DrawEvent> = {
   kind: "pixi",
   createSim: () => new QuickDrawSim(),
   createView: () => new QuickDrawView(),
-  backdrop: "plain",
+  backdrop: "scene",
   hideScore: true,
   overDelay: 2000,
 };

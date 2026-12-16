@@ -25,6 +25,11 @@ export const CUES = [
   "signal-bell",
   "false-start",
   "drop-land",
+  "dice-roll",
+  "token-hop",
+  "capture",
+  "puck-hit",
+  "goal",
 ] as const;
 
 export type Cue = (typeof CUES)[number];
@@ -79,4 +84,9 @@ export const PLACEHOLDERS: Record<Cue, ZzfxParams> = {
   "signal-bell": [0.9, 0, 1568, 0, 0.1, 0.6, 0, 1.5, , , , , , , , , , 0.8],
   "false-start": [0.8, 0, 110, 0, 0.15, 0.2, 2, 1, , , , , , , , , , 1],
   "drop-land": [0.8, 0, 240, 0, 0.02, 0.1, 4, 1.5, -2],
+  "dice-roll": [0.7, 0, 160, 0, 0.18, 0.08, 4, 1, , , , , 0.035, 1.2],
+  "token-hop": [0.35, 0, 620, 0, 0.01, 0.04, 1, 2, 2],
+  capture: [0.8, 0, 300, 0.01, 0.12, 0.25, 2, 1.4, -4, , , , , 0.3],
+  "puck-hit": [0.7, 0, 520, 0, 0.01, 0.05, 4, 2, , , , , , 0.8],
+  goal: [0.9, 0, 523, 0.02, 0.18, 0.35, 0, 1.6, , , 262, 0.08, 0.09],
 };

@@ -6,7 +6,7 @@ const game: PixiGame<TapTugSim, TugEvent> = {
   kind: "pixi",
   createSim: () => new TapTugSim(),
   createView: () => new TapTugView(),
-  backdrop: "plain",
+  backdrop: "scene",
   hideScore: true,
   overDelay: 2200,
 };

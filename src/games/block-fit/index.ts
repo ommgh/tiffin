@@ -6,7 +6,7 @@ const game: PixiGame<BlockFitSim, FitEvent> = {
   kind: "pixi",
   createSim: () => new BlockFitSim(),
   createView: () => new BlockFitView(),
-  backdrop: "plain",
+  backdrop: "scene",
   scoreLabel: "points",
   overDelay: 1400,
 };

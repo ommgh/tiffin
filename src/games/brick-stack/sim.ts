@@ -3,7 +3,7 @@ import { createRng } from "@/lib/play/rng";
 import type { GameResult, InputEvent, Sim } from "../core/types";
 
 /*
-  Brick Stack: a brick slides over the tower, tap to drop it. Whatever hangs over the edge is cut off.
+  Sky Stack: a slab slides over the tower, tap to drop it. Whatever hangs over the edge is cut off.
   Land within a hair of the brick below for a perfect; three perfects in a row grow the brick back a little.
   Axes alternate (x, then z), the slide gets a little faster as the tower climbs.
 */

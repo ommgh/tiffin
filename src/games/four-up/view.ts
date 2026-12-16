@@ -1,33 +1,33 @@
 import gsap from "gsap";
 import { Container, Graphics, Text, type FederatedPointerEvent } from "pixi.js";
 
-import { mix } from "@/components/bricks/geometry";
-
-import { TONES } from "../core/bricks3d";
-import { P_TONE } from "../core/duo";
 import { hex } from "../core/juice";
 import { buzz } from "../core/sound";
 import type { GameView, ViewContext } from "../core/types";
 import { COLS, ROWS, type FourEvent, type FourUpSim } from "./sim";
 
-/** A brick seen from the front: the face, a light top edge, a darker right side and a stud on top. */
-function drawFrontBrick(g: Graphics, x: number, y: number, s: number, tone: { face: string; deep: string }, alpha = 1) {
-  const studW = s * 0.5;
-  const studH = s * 0.13;
-  const side = Math.max(2, s * 0.09);
-  const r = Math.min(4, s * 0.08);
-  const sx = x + (s - side - studW) / 2;
-  g.roundRect(sx, y - studH + 1, studW, studH + 2, 2).fill({ color: hex(mix(tone.face, "#ffffff", 0.12)), alpha });
-  g.rect(sx + studW - side * 0.8, y - studH + 1, side * 0.8, studH + 1).fill({ color: hex(mix(tone.face, tone.deep, 0.6)), alpha });
-  g.rect(sx + 2, y - studH + 2, studW * 0.5, Math.max(1, s * 0.03)).fill({ color: 0xffffff, alpha: 0.5 * alpha });
-  g.roundRect(x + 1, y + 1, s - 2, s - 2, r).fill({ color: hex(tone.deep), alpha });
-  g.roundRect(x + 1, y + 1, s - 2 - side, s - 2, r).fill({ color: hex(tone.face), alpha });
-  g.rect(x + r + 1, y + 2.5, s - 2 * r - 2 - side, Math.max(1.5, s * 0.05)).fill({ color: 0xffffff, alpha: 0.45 * alpha });
+/*
+  The classic four-in-a-row look: a blue upright board with round holes, yellow and red discs dropping in behind it.
+  Player 0 (you) is yellow, player 1 (your friend) red.
+*/
+const DISC = [
+  { face: "#ffd02b", deep: "#c99a00" },
+  { face: "#e5383b", deep: "#a51d22" },
+] as const;
+const BOARD = 0x1d4ed8;
+const BOARD_DEEP = 0x163c9f;
+
+function drawDisc(g: Graphics, cx: number, cy: number, r: number, tone: { face: string; deep: string }, alpha = 1) {
+  g.circle(cx, cy, r).fill({ color: hex(tone.deep), alpha });
+  g.circle(cx, cy, r * 0.88).fill({ color: hex(tone.face), alpha });
+  g.circle(cx, cy, r * 0.58).stroke({ color: hex(tone.deep), width: Math.max(1.5, r * 0.1), alpha: 0.45 * alpha });
+  g.circle(cx - r * 0.35, cy - r * 0.4, r * 0.16).fill({ color: 0xffffff, alpha: 0.45 * alpha });
 }
 
 export class FourUpView implements GameView<FourUpSim, FourEvent> {
   private ctx!: ViewContext;
   private sim!: FourUpSim;
+  private bgG = new Graphics();
   private boardG = new Graphics();
   private piecesG = new Graphics();
   private fallG = new Graphics();
@@ -50,9 +50,9 @@ export class FourUpView implements GameView<FourUpSim, FourEvent> {
     this.ctx = ctx;
     this.sim = sim;
     this.shown = new Array(COLS * ROWS).fill(0);
-    this.turnText = new Text({ text: "", style: { fontFamily: ctx.font, fontSize: 20, fontWeight: "700", fill: ctx.ink, letterSpacing: -0.4 } });
+    this.turnText = new Text({ text: "", style: { fontFamily: ctx.font, fontSize: 20, fontWeight: "700", fill: 0x0f2a6b, letterSpacing: -0.4 } });
     this.turnText.anchor.set(0.5);
-    ctx.stage.addChild(this.boardG, this.piecesG, this.fallG, this.lineG, this.aimG, this.fx, this.turnText);
+    ctx.stage.addChild(this.bgG, this.piecesG, this.fallG, this.boardG, this.lineG, this.aimG, this.fx, this.turnText);
     const st = ctx.app.stage;
     st.on("pointerdown", this.onDown);
     st.on("pointermove", this.onMove);
@@ -134,45 +134,52 @@ export class FourUpView implements GameView<FourUpSim, FourEvent> {
           for (const i of e.cells) {
             const { x, y } = this.cellXY(i % COLS, (i / COLS) | 0);
             g.roundRect(x - 2, y - 2, this.cell + 4, this.cell + 4, 6).stroke({ width: 4, color: 0xffffff });
-            juice.pulse(x + this.cell / 2, y + this.cell / 2, { parent: this.fx, size: this.cell * 0.55, color: hex(P_TONE[e.p].face), width: 4 });
+            juice.pulse(x + this.cell / 2, y + this.cell / 2, { parent: this.fx, size: this.cell * 0.55, color: hex(DISC[e.p].face), width: 4 });
           }
           const a = this.cellXY(e.cells[0] % COLS, (e.cells[0] / COLS) | 0);
-          juice.burst(a.x + this.cell / 2, a.y, { parent: this.fx, colors: [hex(P_TONE[e.p].face), hex(TONES.yellow.face), 0xffffff], count: 26, speed: 380, size: 8 });
-          juice.float(e.p === 0 ? "Four up! You win" : "Four up! Your friend wins", this.w / 2, this.by - 20, { parent: this.fx, size: 26, color: 0x141519, stroke: 0xffffff, rise: 40 });
+          juice.burst(a.x + this.cell / 2, a.y, { parent: this.fx, colors: [hex(DISC[e.p].face), 0xffffff, 0x60a5fa], count: 26, speed: 380, size: 8 });
+          juice.float(e.p === 0 ? "Four up! You win" : "Four up! Your friend wins", this.w / 2, this.by - 20, { parent: this.fx, size: 26, color: 0xffffff, stroke: 0x0f2a6b, rise: 40 });
           juice.shake(6);
         });
       } else if (e.type === "draw") {
-        gsap.delayedCall(0.5, () => !this.dead && juice.float("The wall is full", this.w / 2, this.by - 20, { parent: this.fx, size: 26, color: 0x141519, stroke: 0xffffff, rise: 40 }));
+        gsap.delayedCall(0.5, () => !this.dead && juice.float("The board is full", this.w / 2, this.by - 20, { parent: this.fx, size: 26, color: 0x141519, stroke: 0xffffff, rise: 40 }));
       }
     }
   }
 
   private drawBoard() {
+    this.bgG.clear().rect(0, 0, this.w, this.h).fill({ color: 0xd9ecff });
     const g = this.boardG.clear();
     const c = this.cell;
     const pad = 10;
-    const dark = this.ctx.dark;
-    const plate = dark ? { face: "#30323a", deep: "#1f2026" } : { face: "#e9edf3", deep: "#c9d0db" };
     const bw = c * COLS;
     const bh = c * ROWS;
-    g.roundRect(this.bx - pad, this.by - pad, bw + pad * 2, bh + pad * 2 + 7, 12).fill({ color: hex(plate.deep) });
-    g.roundRect(this.bx - pad, this.by - pad, bw + pad * 2, bh + pad * 2, 12).fill({ color: hex(plate.face) });
-    const slot = hex(mix(plate.face, plate.deep, 0.45));
+    // feet, then the board with holes cut through it so the discs show from behind
+    g.roundRect(this.bx - pad - 8, this.by + bh + pad - 4, 16, 26, 4).fill({ color: BOARD_DEEP });
+    g.roundRect(this.bx + bw + pad - 8, this.by + bh + pad - 4, 16, 26, 4).fill({ color: BOARD_DEEP });
+    g.roundRect(this.bx - pad, this.by - pad, bw + pad * 2, bh + pad * 2 + 6, 14).fill({ color: BOARD_DEEP });
+    g.roundRect(this.bx - pad, this.by - pad, bw + pad * 2, bh + pad * 2, 14).fill({ color: BOARD });
     for (let col = 0; col < COLS; col++)
       for (let row = 0; row < ROWS; row++) {
         const { x, y } = this.cellXY(col, row);
-        g.roundRect(x + 3, y + 3, c - 6, c - 6, 4).fill({ color: slot });
+        g.circle(x + c / 2, y + c / 2, c * 0.4).cut();
+      }
+    for (let col = 0; col < COLS; col++)
+      for (let row = 0; row < ROWS; row++) {
+        const { x, y } = this.cellXY(col, row);
+        g.circle(x + c / 2, y + c / 2, c * 0.4).stroke({ color: BOARD_DEEP, width: 3 });
       }
     this.drawPieces();
   }
 
   private drawPieces() {
     const g = this.piecesG.clear();
+    const c = this.cell;
     for (let i = 0; i < COLS * ROWS; i++) {
       const v = this.shown[i];
       if (!v) continue;
       const { x, y } = this.cellXY(i % COLS, (i / COLS) | 0);
-      drawFrontBrick(g, x + 2, y + 4, this.cell - 4, P_TONE[v - 1]);
+      drawDisc(g, x + c / 2, y + c / 2, c * 0.42, DISC[v - 1]);
     }
   }
 
@@ -183,20 +190,20 @@ export class FourUpView implements GameView<FourUpSim, FourEvent> {
     if (this.falling) {
       const f = this.falling;
       const x = this.bx + f.col * c;
-      drawFrontBrick(fg, x + 2, f.y + 4, c - 4, P_TONE[f.p]);
+      drawDisc(fg, x + c / 2, f.y + c / 2, c * 0.42, DISC[f.p]);
     }
     const ag = this.aimG.clear();
     const s = this.sim;
     if (!s.over && !this.falling) {
-      const tone = P_TONE[s.turn];
+      const tone = DISC[s.turn];
       const x = this.bx + this.aim * c;
       const bob = Math.sin(this.t * 4) * 3;
-      drawFrontBrick(ag, x + 2, this.by - c * 1.3 + bob, c - 4, tone, 0.95);
+      drawDisc(ag, x + c / 2, this.by - c * 0.8 + bob, c * 0.42, tone, 0.95);
       const full = s.height(this.aim) >= ROWS;
-      ag.roundRect(x + c / 2 - 2, this.by - c * 0.25, 4, 8, 2).fill({ color: this.ctx.ink, alpha: full ? 0.1 : 0.3 });
+      ag.roundRect(x + c / 2 - 2, this.by - c * 0.25, 4, 8, 2).fill({ color: 0x0f2a6b, alpha: full ? 0.1 : 0.3 });
     }
-    this.turnText.text = s.over ? "" : s.turn === 0 ? "Your turn, blue" : "Your friend's turn, coral";
-    this.turnText.style.fill = s.over ? this.ctx.ink : hex(P_TONE[s.turn].deep);
+    this.turnText.text = s.over ? "" : s.turn === 0 ? "Your turn, yellow" : "Your friend's turn, red";
+    this.turnText.style.fill = s.over ? 0x0f2a6b : hex(DISC[s.turn].deep);
   }
 
   destroy() {
@@ -205,7 +212,7 @@ export class FourUpView implements GameView<FourUpSim, FourEvent> {
     st.off("pointerdown", this.onDown);
     st.off("pointermove", this.onMove);
     gsap.killTweensOf(this);
-    for (const o of [this.boardG, this.piecesG, this.fallG, this.aimG, this.lineG, this.turnText]) o.destroy();
+    for (const o of [this.bgG, this.boardG, this.piecesG, this.fallG, this.aimG, this.lineG, this.turnText]) o.destroy();
     this.fx.destroy({ children: true });
   }
 }

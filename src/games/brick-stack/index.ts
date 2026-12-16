@@ -6,8 +6,8 @@ const game: PixiGame<BrickStackSim, StackEvent> = {
   kind: "pixi",
   createSim: () => new BrickStackSim(),
   createView: () => new BrickStackView(),
-  backdrop: "sky",
-  scoreLabel: "bricks",
+  backdrop: "scene",
+  scoreLabel: "floors",
   overDelay: 1900,
 };
 export default game;

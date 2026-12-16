@@ -3,10 +3,10 @@ import { createRng, type Rng } from "@/lib/play/rng";
 import type { GameResult, InputEvent, Sim } from "../core/types";
 
 /*
-  Block Fit: an 8x8 baseplate and a tray of three brick shapes. Drag a shape onto the plate.
+  Block Fit: an 8x8 board and a tray of three block shapes. Drag a shape onto the board.
   Fill a whole row or column and it clears. Clear again on the next drop for a combo.
   The round ends when nothing in the tray fits, or after three minutes.
-  Daily Brick uses the same plate with a date seed: everyone gets the same 24 shapes.
+  Daily Blocks uses the same board with a date seed: everyone gets the same 24 shapes.
 */
 
 export const N = 8;

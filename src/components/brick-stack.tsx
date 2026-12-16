@@ -261,7 +261,7 @@ export function BrickStack() {
     <div className="relative flex h-full flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2">
         <div className="flex items-center gap-2">
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">Brick Stack</span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em]">Sky Stack</span>
           <span className="tf-chip tf-chip--solo !bg-surface/70">Solo</span>
         </div>
         <span className="tf-studs !bg-surface/70" aria-label={`Best ${best}`}>
@@ -299,7 +299,7 @@ export function BrickStack() {
             }
           }}
           className="absolute inset-0 cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-inset"
-          aria-label={phase === "playing" ? "Drop the brick" : "Start Brick Stack"}
+          aria-label={phase === "playing" ? "Drop the brick" : "Start Sky Stack"}
         />
 
         {phase !== "playing" && (

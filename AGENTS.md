@@ -24,9 +24,11 @@ Build the whole platform in this one Next.js app:
 
 ### Games (launch set)
 
-Solo: Brick Stack, Timber, Block Fit, Daily Brick. Duo: Tap Tug, Quick Draw, Four Up. Group: Imposter, Most Likely To. Plus **Table Cup**, a multi-game table tournament joined with a 4-letter room code (no I, L or O in codes).
+Picked from what people actually play most on the Play Store, App Store and web game sites (research and sources: `docs/games-research.md`).
 
-Each game is an original take on a proven genre: never copy a specific existing game's name, art, characters or levels. Games share one interface so scores can be replayed and checked on the server: `init(seed)`, `onInput(event)`, `result()`. Rounds last 1 to 3 minutes and must work one-thumb on a phone.
+Solo: Sky Stack (id `brick-stack`), Timber, Block Fit, Daily Blocks (id `daily-brick`). Duo, two thumbs on one phone: Air Hockey, Tap Tug, Quick Draw, Four Up. Group, pass-and-play for 2 to 4: Ludo, Snakes & Ladders. Imposter and Most Likely To were dropped (Dec 2026): card-dealing and party-prompt games don't land at a cafe table. Plus **Table Cup**, a multi-game table tournament joined with a 4-letter room code (no I, L or O in codes).
+
+Each game is an original take on a proven genre: copying a classic's rules is fine (Ludo, Snakes & Ladders are public-domain board games), but never copy a specific existing game's name, art, characters or levels. Games share one interface so scores can be replayed and checked on the server: `init(seed)`, `onInput(event)`, `result()`. Rounds last 1 to 3 minutes and must work one-thumb on a phone.
 
 ### Planned architecture
 
@@ -43,6 +45,8 @@ The full plan, game research and data model live in the Tiffin plan doc; the bra
 ## Brand and design system
 
 The brand is built from toy bricks: coral, lemon and sky blue on a warm paper ground, big tight black headlines, and brick buttons with a darker 4px bottom lip that shrinks when pressed. Never use the word LEGO or imitate any toy maker's marks; say "bricks" and "studs".
+
+**The brick look is for the brand only**: the landing page, marketing and light accents in the player hub and console chrome. **Games never use it.** Each game is drawn in the natural, familiar look of its genre (a forest for Timber, an arcade table for Air Hockey, a printed board for Ludo), with its own colours. Shared game drawing helpers are in `src/games/core/paint.ts` (gradients) and `src/games/board/kit.tsx` (dice, setup, winner banner).
 
 - Tokens and component classes are in `src/app/globals.css`: colours (`--ground`, `--surface`, `--ink`, `--brick-blue|yellow|coral` and their `-deep` partners, `--action`), lips (`--lip-*`), `--lift`, and the `tf-` component classes (`tf-btn`, `tf-chip`, `tf-tile`, `tf-studs`, `tf-code`, `tf-board__row`, `tf-streak__tier`, `tf-progress`, `tf-rail`). Tailwind utilities map to the same tokens (`bg-ground`, `text-muted-foreground`, `bg-blue`, and so on). Use them; do not hard-code new colours.
 - Light and dark themes follow `prefers-color-scheme`.

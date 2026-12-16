@@ -1,15 +1,23 @@
 import gsap from "gsap";
 import { Container, Graphics, Text, type FederatedPointerEvent } from "pixi.js";
 
-import { mix } from "@/components/bricks/geometry";
-
-import { TONES } from "../core/bricks3d";
 import { hex } from "../core/juice";
+import { vGrad } from "../core/paint";
 import { buzz } from "../core/sound";
 import type { GameView, ViewContext } from "../core/types";
 import { N, SHAPES, type BlockFitSim, type FitEvent } from "./sim";
 
-const TONE_BY_ID = [TONES.ice, TONES.blue, TONES.yellow, TONES.coral];
+/*
+  The familiar block puzzle look: a dark navy board with sunken empty cells and glossy, bevelled jewel tiles.
+*/
+const TONE_BY_ID = [
+  { face: "#9aa6c4", deep: "#5d6a8a" },
+  { face: "#3d9bff", deep: "#1c5fc4" },
+  { face: "#ffb400", deep: "#c27a00" },
+  { face: "#ff5a6e", deep: "#c22a3f" },
+];
+const BOARD = 0x131b36;
+const EMPTY = 0x222c50;
 const LIFT = 1.6; // cells the dragged shape floats above the finger
 
 function shapeSize(shape: number) {
@@ -22,23 +30,20 @@ function shapeSize(shape: number) {
   return { w, h };
 }
 
-/** One brick seen from above: face, a darker lip along the bottom edge and a stud. */
-export function drawTopBrick(g: Graphics, x: number, y: number, s: number, tone: { face: string; deep: string }, alpha = 1) {
-  const lip = Math.max(2, s * 0.1);
-  const r = Math.min(5, s * 0.12);
+/** One glossy tile: a darker bevel, the face, a bright top edge and a soft shine. */
+export function drawTile(g: Graphics, x: number, y: number, s: number, tone: { face: string; deep: string }, alpha = 1) {
+  const r = Math.min(6, s * 0.16);
+  const b = Math.max(2, s * 0.1);
   g.roundRect(x + 1, y + 1, s - 2, s - 2, r).fill({ color: hex(tone.deep), alpha });
-  g.roundRect(x + 1, y + 1, s - 2, s - 2 - lip, r).fill({ color: hex(tone.face), alpha });
-  g.rect(x + r + 1, y + 2.5, s - 2 * r - 2, Math.max(1, s * 0.035)).fill({ color: 0xffffff, alpha: 0.4 * alpha });
-  const cx = x + s / 2;
-  const cy = y + (s - lip) / 2;
-  const sr = s * 0.24;
-  g.circle(cx, cy + sr * 0.22, sr).fill({ color: hex(mix(tone.face, tone.deep, 0.65)), alpha });
-  g.circle(cx, cy, sr).fill({ color: hex(mix(tone.face, "#ffffff", 0.22)), alpha });
+  g.roundRect(x + 1 + b * 0.5, y + 1 + b * 0.35, s - 2 - b, s - 2 - b * 1.2, r * 0.8).fill({ color: hex(tone.face), alpha });
+  g.roundRect(x + 1 + b * 0.5, y + 1 + b * 0.35, s - 2 - b, (s - 2 - b) * 0.42, r * 0.8).fill({ color: 0xffffff, alpha: 0.22 * alpha });
+  g.roundRect(x + s * 0.22, y + s * 0.14, s * 0.22, Math.max(2, s * 0.08), 2).fill({ color: 0xffffff, alpha: 0.55 * alpha });
 }
 
 export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
   private ctx!: ViewContext;
   private sim!: BlockFitSim;
+  private bgG = new Graphics();
   private boardG = new Graphics();
   private previewG = new Graphics();
   private fx = new Container();
@@ -62,14 +67,14 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
   mount(ctx: ViewContext, sim: BlockFitSim) {
     this.ctx = ctx;
     this.sim = sim;
-    const style = { fontFamily: ctx.font, fontSize: 15, fontWeight: "600" as const, fill: ctx.ink, letterSpacing: -0.2 };
+    const style = { fontFamily: ctx.font, fontSize: 15, fontWeight: "600" as const, fill: 0xdfe6ff, letterSpacing: -0.2 };
     this.info = new Text({ text: "", style });
     this.info.anchor.set(0.5);
     this.info.alpha = 0.7;
-    this.hint = new Text({ text: "Drag a shape onto the plate", style: { ...style, fontSize: 18 } });
+    this.hint = new Text({ text: "Drag a shape onto the board", style: { ...style, fontSize: 18 } });
     this.hint.anchor.set(0.5);
     this.hint.alpha = 0.85;
-    ctx.stage.addChild(this.boardG, this.previewG, this.fx, this.trayG, this.info, this.hint, this.dragG);
+    ctx.stage.addChild(this.bgG, this.boardG, this.previewG, this.fx, this.trayG, this.info, this.hint, this.dragG);
     const st = ctx.app.stage;
     st.on("pointerdown", this.onDown);
     st.on("pointermove", this.onMove);
@@ -93,6 +98,10 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     this.info.position.set(w / 2, 90);
     this.hint.position.set(w / 2, this.trayY + this.trayH + 4 > h - 10 ? this.by - 14 : this.trayY + this.trayH + 2);
     this.dirty = true;
+    this.bgG.clear().rect(0, 0, w, h).fill(vGrad([
+      [0, 0x2b3a78],
+      [1, 0x0f1530],
+    ]));
   }
 
   private slotRect(i: number) {
@@ -188,7 +197,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
         const n = e.rows.length + e.cols.length;
         sound.play("piece-place", { pitch: 0.95 + Math.random() * 0.1 });
         buzz(7);
-        // the placed bricks settle in with a small bounce
+        // the placed blocks settle in with a small bounce
         for (const i of e.cells) this.ghostPop(i, TONE_BY_ID[e.tone], false);
         if (n) {
           sound.play("line-clear", { pitch: 1 + Math.min(e.combo - 1, 6) * 0.07 });
@@ -198,7 +207,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
           for (const c of e.cols) this.lineBurst(this.bx + (c + 0.5) * this.cell, this.by + (N * this.cell) / 2, false);
           const mid = this.cellCenter(e.cells[0]);
           const label = e.combo > 1 ? `Combo x${e.combo}  +${e.points}` : n > 1 ? `${n} lines  +${e.points}` : `+${e.points}`;
-          juice.float(label, mid.x, mid.y - 10, { parent: this.fx, size: n > 1 || e.combo > 1 ? 30 : 24, color: 0x141519, stroke: 0xffffff });
+          juice.float(label, mid.x, mid.y - 10, { parent: this.fx, size: n > 1 || e.combo > 1 ? 30 : 24, color: 0xffffff, stroke: 0x131b36 });
           if (n > 1) juice.shake(5);
         }
         this.trayPop[e.slot] = 0;
@@ -219,7 +228,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
         this.drag = null;
         const mid = { x: this.w / 2, y: this.by + (N * this.cell) / 2 };
         const text = e.reason === "full" ? "No room left" : e.reason === "time" ? "Time" : "All placed";
-        juice.float(text, mid.x, mid.y, { parent: this.fx, size: 34, color: 0x141519, stroke: 0xffffff, rise: 30 });
+        juice.float(text, mid.x, mid.y, { parent: this.fx, size: 34, color: 0xffffff, stroke: 0x131b36, rise: 30 });
         sound.play(e.reason === "done" ? "win" : "lose", { volume: 0.7 });
         if (e.reason !== "done") {
           this.dimmed = true;
@@ -244,7 +253,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
   private ghostPop(i: number, tone: { face: string; deep: string }, clear: boolean) {
     const c = this.cellCenter(i);
     const g = new Graphics();
-    drawTopBrick(g, -this.cell / 2, -this.cell / 2, this.cell, tone);
+    drawTile(g, -this.cell / 2, -this.cell / 2, this.cell, tone);
     g.position.set(c.x, c.y);
     this.fx.addChild(g);
     if (clear) {
@@ -268,7 +277,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     this.fx.addChild(g);
     gsap.to(g, { alpha: 0, duration: 0.35, ease: "power2.out", onComplete: () => g.destroy() });
     gsap.to(g.scale, horizontal ? { y: 1.6, duration: 0.35 } : { x: 1.6, duration: 0.35 });
-    const colors = [hex(TONES.blue.face), hex(TONES.yellow.face), hex(TONES.coral.face), 0xffffff];
+    const colors = [hex(TONE_BY_ID[1].face), hex(TONE_BY_ID[2].face), hex(TONE_BY_ID[3].face), 0xffffff];
     for (let k = 0; k < 4; k++) {
       const t = (k + 0.5) / 4 - 0.5;
       this.ctx.juice.burst(horizontal ? x + t * L : x, horizontal ? y : y + t * L, { parent: this.fx, colors, count: 5, speed: 220, size: 6 });
@@ -282,7 +291,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     this.drawTray();
     this.drawDrag();
     const s = this.sim;
-    if (s.daily) this.info.text = s.over ? "" : `${s.piecesLeft} ${s.piecesLeft === 1 ? "brick" : "bricks"} left`;
+    if (s.daily) this.info.text = s.over ? "" : `${s.piecesLeft} ${s.piecesLeft === 1 ? "shape" : "shapes"} left`;
     else {
       const sec = Math.max(0, Math.ceil(s.ticksLeft / 60));
       this.info.text = s.over ? "" : `${(sec / 60) | 0}:${String(sec % 60).padStart(2, "0")} left`;
@@ -296,21 +305,14 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     const c = this.cell;
     const B = c * N;
     const pad = 8;
-    const dark = this.ctx.dark;
-    const plate = dark ? { face: "#30323a", deep: "#1f2026" } : { face: "#e9edf3", deep: "#c9d0db" };
-    g.roundRect(this.bx - pad, this.by - pad, B + pad * 2, B + pad * 2 + 6, 10).fill({ color: hex(plate.deep) });
-    g.roundRect(this.bx - pad, this.by - pad, B + pad * 2, B + pad * 2, 10).fill({ color: hex(plate.face) });
-    const studA = hex(mix(plate.face, plate.deep, 0.55));
-    const studB = hex(mix(plate.face, "#ffffff", dark ? 0.06 : 0.5));
+    g.roundRect(this.bx - pad - 2, this.by - pad - 2, B + pad * 2 + 4, B + pad * 2 + 4, 14).fill({ color: 0x3b4f9a, alpha: 0.6 });
+    g.roundRect(this.bx - pad, this.by - pad, B + pad * 2, B + pad * 2, 12).fill({ color: BOARD });
     for (let i = 0; i < N * N; i++) {
       const x = this.bx + (i % N) * c;
       const y = this.by + ((i / N) | 0) * c;
       const v = this.sim.grid[i];
-      if (v) drawTopBrick(g, x, y, c, TONE_BY_ID[v], this.dimmed ? 0.55 : 1);
-      else {
-        g.circle(x + c / 2, y + c / 2 + c * 0.05, c * 0.22).fill({ color: studA });
-        g.circle(x + c / 2, y + c / 2, c * 0.22).fill({ color: studB });
-      }
+      if (v) drawTile(g, x, y, c, TONE_BY_ID[v], this.dimmed ? 0.55 : 1);
+      else g.roundRect(x + 1.5, y + 1.5, c - 3, c - 3, Math.min(5, c * 0.12)).fill({ color: EMPTY });
     }
   }
 
@@ -326,7 +328,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
       const ox = r.x + r.w / 2 - (w * s) / 2;
       const oy = r.y + r.h / 2 - (h * s) / 2;
       const alpha = (fits ? 1 : 0.35) * Math.min(1, this.trayPop[i] * 2);
-      for (const [dx, dy] of SHAPES[p.shape]) drawTopBrick(g, ox + dx * s, oy + dy * s, s, TONE_BY_ID[p.tone], alpha);
+      for (const [dx, dy] of SHAPES[p.shape]) drawTile(g, ox + dx * s, oy + dy * s, s, TONE_BY_ID[p.tone], alpha);
     }
   }
 
@@ -341,13 +343,13 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     if (d.back) {
       const s = this.trayScale(p.shape);
       const { w, h } = shapeSize(p.shape);
-      for (const [dx, dy] of SHAPES[p.shape]) drawTopBrick(g, d.x - (w * s) / 2 + dx * s, d.y - (h * s) / 2 + dy * s, s, tone);
+      for (const [dx, dy] of SHAPES[p.shape]) drawTile(g, d.x - (w * s) / 2 + dx * s, d.y - (h * s) / 2 + dy * s, s, tone);
       return;
     }
     const o = this.dragOrigin();
     // shadow, then the lifted shape
-    for (const [dx, dy] of SHAPES[p.shape]) g.roundRect(o.x + dx * c + 4, o.y + dy * c + 8, c - 4, c - 4, 5).fill({ color: 0x141519, alpha: 0.12 });
-    for (const [dx, dy] of SHAPES[p.shape]) drawTopBrick(g, o.x + dx * c, o.y + dy * c, c, tone);
+    for (const [dx, dy] of SHAPES[p.shape]) g.roundRect(o.x + dx * c + 4, o.y + dy * c + 8, c - 4, c - 4, 5).fill({ color: 0x000000, alpha: 0.3 });
+    for (const [dx, dy] of SHAPES[p.shape]) drawTile(g, o.x + dx * c, o.y + dy * c, c, tone);
 
     const snap = this.snap();
     const key = snap ? `${snap.col},${snap.row},${snap.ok}` : "";
@@ -359,7 +361,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     const { rows, cols } = this.sim.wouldClear(snap.shape, snap.col, snap.row);
     for (const r of rows) pg.roundRect(this.bx, this.by + r * c, N * c, c, 6).fill({ color: hex(tone.face), alpha: 0.28 });
     for (const cc of cols) pg.roundRect(this.bx + cc * c, this.by, c, N * c, 6).fill({ color: hex(tone.face), alpha: 0.28 });
-    for (const [dx, dy] of SHAPES[snap.shape]) drawTopBrick(pg, this.bx + (snap.col + dx) * c, this.by + (snap.row + dy) * c, c, tone, 0.38);
+    for (const [dx, dy] of SHAPES[snap.shape]) drawTile(pg, this.bx + (snap.col + dx) * c, this.by + (snap.row + dy) * c, c, tone, 0.38);
   }
 
   destroy() {
@@ -369,7 +371,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     st.off("pointerup", this.onUp);
     st.off("pointerupoutside", this.onUp);
     gsap.killTweensOf(this.hint);
-    for (const o of [this.boardG, this.previewG, this.trayG, this.dragG, this.info, this.hint]) o.destroy();
+    for (const o of [this.bgG, this.boardG, this.previewG, this.trayG, this.dragG, this.info, this.hint]) o.destroy();
     this.fx.destroy({ children: true });
   }
 }

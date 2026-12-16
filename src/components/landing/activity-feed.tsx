@@ -9,11 +9,11 @@ import { AnimatedList } from "@/components/ui/animated-list";
 type Item = { tone: "blue" | "yellow" | "coral"; title: string; meta: string; gain?: string };
 
 const items: Item[] = [
-  { tone: "blue", title: "New best in Brick Stack", meta: "Table 4 · just now", gain: "+15" },
+  { tone: "blue", title: "New best in Sky Stack", meta: "Table 4 · just now", gain: "+15" },
   { tone: "coral", title: "Tap Tug win against Kabir", meta: "Table 2 · 1 min ago", gain: "+10" },
   { tone: "yellow", title: "Streak kept: 5 weeks", meta: "Weekly visit", gain: "+20" },
   { tone: "yellow", title: "Free cold coffee unlocked", meta: "120 studs · show code 4821" },
-  { tone: "blue", title: "Daily Brick solved in 4 moves", meta: "Table 7 · 3 min ago", gain: "+8" },
+  { tone: "blue", title: "Daily Blocks: 9 lines cleared", meta: "Table 7 · 3 min ago", gain: "+8" },
 ];
 
 

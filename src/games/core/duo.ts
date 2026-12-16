@@ -1,16 +1,19 @@
 import { Container, Graphics, Text } from "pixi.js";
 
 import { hex } from "./juice";
-import { TONES } from "./bricks3d";
 import type { ViewContext } from "./types";
 
 /*
   Helpers for one-phone duo games: the phone lies flat between two players.
-  Player 0 sits at the bottom edge (you, blue), player 1 at the top edge (your friend, coral).
+  Player 0 sits at the bottom edge (you, blue), player 1 at the top edge (your friend, red).
   Everything meant for player 1 is drawn upside down so they can read it from their side.
 */
 
-export const P_TONE = [TONES.blue, TONES.coral] as const;
+/** Player colours: blue for player 0, red for player 1, like most two-player table games. */
+export const P_TONE = [
+  { face: "#2f7cf0", deep: "#1650b0" },
+  { face: "#ec3d4d", deep: "#a8202f" },
+] as const;
 
 export function tints(dark: boolean) {
   return dark ? [0x1d2a45, 0x3d2228] : [0xe4edff, 0xffe5e7];
@@ -80,13 +83,13 @@ export class TwinLabel {
   }
 }
 
-/** Round score as studs: filled for rounds won. */
+/** Round score as dots: filled for rounds won. */
 export function drawPips(g: Graphics, x: number, y: number, won: number, total: number, tone: { face: string; deep: string }, r = 9, flip = false) {
   for (let i = 0; i < total; i++) {
     const cx = x + (flip ? -1 : 1) * i * (r * 2.6);
     const on = i < won;
-    g.circle(cx, y + r * 0.25, r).fill({ color: on ? hex(tone.deep) : 0x000000, alpha: on ? 1 : 0.08 });
-    g.circle(cx, y, r).fill({ color: on ? hex(tone.face) : 0x000000, alpha: on ? 1 : 0.06 });
+    g.circle(cx, y, r).fill({ color: on ? hex(tone.face) : 0x000000, alpha: on ? 1 : 0.08 });
+    if (on) g.circle(cx, y, r).stroke({ color: hex(tone.deep), width: 2 });
   }
 }
 

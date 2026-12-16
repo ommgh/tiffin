@@ -1,44 +1,46 @@
 import gsap from "gsap";
 import { Container, Graphics, Text } from "pixi.js";
 
-import { DEFAULT_CAMERA } from "@/components/bricks/geometry";
-
-import { drawBox, makeProjector, screen, TONES, type Box, type Proj } from "../core/bricks3d";
-import { hex } from "../core/juice";
 import { buzz } from "../core/sound";
+import { vGrad } from "../core/paint";
 import type { GameView, ViewContext } from "../core/types";
 import { ENERGY_MAX, VISIBLE, type Side, type TimberEvent, type TimberSim } from "./sim";
 
-const SEG_H = 1.2;
-const TRUNK = 1; // half width in studs
-const BRANCH_LEN = 2.8;
-const PX = 2.7; // player x distance from the trunk centre
-const PZ = 0.9;
-const TRUNK_TONES = [TONES.yellow, { face: "#ffc24d", deep: "#dd9a2c" }];
+/*
+  The classic lumberjack look: a tall tree in a sunny forest, branches with leaves, a bearded woodcutter with an axe.
+  Everything is drawn in screen space from a few sizes worked out in layout().
+*/
 
-type Tone = { face: string; deep: string };
-
-function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, t: Tone, studs = false): Box {
-  // whole-stud grid: the trunk is 2x2 studs centred on 0, plates are one stud deep centred on z 0
-  const oz = z1 - z0 < 1.5 ? 0.5 : 0;
-  return { x0, x1, y0, y1, z0, z1, face: t.face, deep: t.deep, studs, studOrigin: [0, oz] };
-}
+const BARK = [0x8b5a2b, 0x7c4f25];
+const BARK_DARK = 0x5e3a19;
+const BARK_LIGHT = 0xa8743f;
+const BRANCH = 0x6b4423;
+const LEAF = [0x3f9b3a, 0x2f7d32, 0x58b947];
+const CHIPS = [0xc8925a, 0x8b5a2b, 0xf1d3a8];
 
 export class TimberView implements GameView<TimberSim, TimberEvent> {
   private ctx!: ViewContext;
   private sim!: TimberSim;
-  private pr!: Proj;
   private world = new Container();
-  private groundG = new Graphics();
+  private bgG = new Graphics();
+  private clouds = new Graphics();
   private backG = new Graphics();
-  private playerG = new Graphics();
   private trunkG = new Graphics();
   private frontG = new Graphics();
+  private player = new Container();
+  private body = new Graphics();
+  private axe = new Graphics();
   private fx = new Container();
   private bar = new Graphics();
   private hint!: Container;
   private w = 0;
   private h = 0;
+  private cx = 0;
+  private gy = 0;
+  private tw = 80;
+  private segH = 66;
+  private bl = 140;
+  private u = 1;
   private drop = { v: 0 };
   private swing = { v: 0 };
   private fall = { r: 0, y: 0 };
@@ -51,7 +53,8 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
   mount(ctx: ViewContext, sim: TimberSim) {
     this.ctx = ctx;
     this.sim = sim;
-    this.world.addChild(this.groundG, this.backG, this.playerG, this.trunkG, this.frontG, this.fx);
+    this.player.addChild(this.body, this.axe);
+    this.world.addChild(this.bgG, this.clouds, this.backG, this.trunkG, this.frontG, this.player, this.fx);
     ctx.stage.addChild(this.world, this.bar);
     this.hint = this.makeHint();
     ctx.stage.addChild(this.hint);
@@ -61,15 +64,12 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
 
   private makeHint() {
     const c = new Container();
-    const style = { fontFamily: this.ctx.font, fontSize: 20, fontWeight: "600" as const, fill: this.ctx.ink, letterSpacing: -0.3 };
+    const style = { fontFamily: this.ctx.font, fontSize: 20, fontWeight: "700" as const, fill: 0xffffff, letterSpacing: -0.3, stroke: { color: 0x2b4a1d, width: 4 } };
     const l = new Text({ text: "Tap left", style });
     const r = new Text({ text: "Tap right", style });
     l.anchor.set(0.5);
     r.anchor.set(0.5);
-    l.label = "l";
-    r.label = "r";
     c.addChild(l, r);
-    c.alpha = 0.85;
     return c;
   }
 
@@ -85,14 +85,61 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
   layout(w: number, h: number) {
     this.w = w;
     this.h = h;
-    const tall = (VISIBLE - 0.6) * SEG_H;
-    const S = Math.min((h * 0.6) / (tall * 0.89), w / ((TRUNK + BRANCH_LEN) * 2 * 1.15));
-    this.pr = makeProjector({ ...DEFAULT_CAMERA, scale: S });
-    this.world.x = w / 2 + S * 0.25;
-    this.world.y = h * 0.86;
+    this.cx = w / 2;
+    this.gy = h * 0.82;
+    this.tw = Math.max(64, Math.min(w * 0.2, 104));
+    this.segH = Math.min((this.gy - 130) / (VISIBLE - 0.3), this.tw * 1.02);
+    this.bl = Math.min(w / 2 - this.tw / 2 - 4, this.tw * 1.9);
+    this.u = (this.segH * 1.5) / 100;
     const [l, r] = this.hint.children as Text[];
-    l.position.set(w * 0.22, h * 0.94);
-    r.position.set(w * 0.78, h * 0.94);
+    l.position.set(w * 0.2, h * 0.93);
+    r.position.set(w * 0.8, h * 0.93);
+    this.drawBackground();
+  }
+
+  private drawBackground() {
+    const { w, h, gy } = this;
+    const g = this.bgG.clear();
+    g.rect(0, 0, w, gy).fill(vGrad([
+      [0, 0x6ec1f2],
+      [1, 0xd8f1ff],
+    ]));
+    g.circle(w * 0.82, h * 0.2, Math.min(w, h) * 0.07).fill({ color: 0xfff3b0 });
+    g.circle(w * 0.82, h * 0.2, Math.min(w, h) * 0.1).fill({ color: 0xfff3b0, alpha: 0.25 });
+    // far hills
+    g.moveTo(0, gy * 0.72);
+    for (let x = 0; x <= w; x += w / 8) g.lineTo(x, gy * 0.72 - Math.sin(x * 0.012 + 1) * 24 - 10);
+    g.lineTo(w, gy).lineTo(0, gy).closePath().fill({ color: 0x9fd39a });
+    // pines
+    const pine = (x: number, base: number, s: number, c: number) => {
+      g.rect(x - s * 0.06, base - s * 0.18, s * 0.12, s * 0.2).fill({ color: 0x5b3a1e });
+      for (let i = 0; i < 3; i++) {
+        const y = base - s * 0.15 - i * s * 0.26;
+        const hw = s * (0.32 - i * 0.07);
+        g.poly([x - hw, y, x + hw, y, x, y - s * 0.42]).fill({ color: c });
+      }
+    };
+    for (let i = 0; i < 9; i++) {
+      const x = (i + 0.3) * (w / 8.5);
+      if (Math.abs(x - this.cx) < this.tw * 0.9) continue;
+      pine(x, gy * 0.88, 70 + ((i * 37) % 30), 0x5c9f55);
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = (i + 0.1) * (w / 5.2);
+      if (Math.abs(x - this.cx) < this.tw * 1.2) continue;
+      pine(x, gy + 6, 96 + ((i * 53) % 34), 0x2f7a3a);
+    }
+    // ground
+    g.rect(0, gy, w, h - gy).fill(vGrad([
+      [0, 0x6fbf4a],
+      [0.12, 0x5aa83c],
+      [0.13, 0x8a5a33],
+      [1, 0x6b4426],
+    ]));
+    for (let x = 6; x < w; x += 14) g.poly([x, gy + 2, x + 4, gy - 7, x + 8, gy + 2]).fill({ color: 0x5aa83c });
+    // stump roots
+    const { cx, tw } = this;
+    g.poly([cx - tw * 0.75, gy + 6, cx - tw / 2, gy - 18, cx + tw / 2, gy - 18, cx + tw * 0.75, gy + 6]).fill({ color: BARK_DARK });
   }
 
   onEvents(events: TimberEvent[]) {
@@ -107,14 +154,12 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
         gsap.to(this.drop, { v: 0, duration: 0.1, ease: "power2.in" });
         gsap.killTweensOf(this.swing);
         this.swing.v = 1;
-        gsap.to(this.swing, { v: 0, duration: 0.16, ease: "power2.out" });
+        gsap.to(this.swing, { v: 0, duration: 0.18, ease: "power2.out" });
         this.flyOff(e.side, e.branch, e.tone);
-        const c = screen(this.pr, e.side * TRUNK * 0.9, SEG_H * 0.5, 0.4);
-        juice.burst(c.x, c.y, { parent: this.fx, colors: [hex(TONES.yellow.face), hex(TONES.yellow.deep), 0xffffff], count: 7, speed: 200, angle: e.side < 0 ? 0 : Math.PI, spread: 1.6, size: 6 });
+        juice.burst(this.cx + e.side * this.tw * 0.45, this.gy - this.segH * 0.5, { parent: this.fx, colors: CHIPS, count: 8, speed: 220, angle: e.side < 0 ? 0 : Math.PI, spread: 1.6, size: 6 });
         if (e.score === 1 && this.hint.alpha > 0) gsap.to(this.hint, { alpha: 0, duration: 0.35 });
         if (e.score % 50 === 0) {
-          const top = screen(this.pr, 0, SEG_H * 4, 0);
-          juice.float(`${e.score}`, top.x, top.y, { parent: this.fx, size: 34, color: 0x141519, stroke: 0xffffff });
+          juice.float(`${e.score}`, this.cx, this.gy - this.segH * 4, { parent: this.fx, size: 36, color: 0xffffff, stroke: 0x2b4a1d });
           sound.play("new-best", { volume: 0.6 });
         }
       } else if (e.type === "hit") {
@@ -123,45 +168,78 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
         sound.play("branch-hit");
         juice.shake(12);
         buzz([40, 30, 60]);
-        const c = screen(this.pr, e.side * PX, SEG_H * 1.4, PZ);
-        juice.burst(c.x, c.y, { parent: this.fx, colors: [hex(TONES.blue.face), 0xffffff, hex(TONES.coral.face)], count: 14, speed: 260, size: 7 });
-        gsap.to(this.fall, { r: e.side * 1.35, y: 0.15, duration: 0.5, ease: "bounce.out", delay: 0.05 });
+        juice.burst(this.playerX(e.side), this.gy - this.segH * 1.3, { parent: this.fx, colors: [...LEAF, 0xffffff], count: 16, speed: 260, size: 8 });
+        gsap.to(this.fall, { r: e.side * 1.45, y: 0, duration: 0.5, ease: "bounce.out", delay: 0.05 });
       } else if (e.type === "timeout") {
         this.dead = true;
         sound.play("lose");
-        const c = screen(this.pr, 0, SEG_H * 5, 0);
-        juice.float("Out of time", c.x, c.y, { parent: this.fx, size: 28, color: 0x141519, stroke: 0xffffff });
-        gsap.to(this.fall, { r: this.shownSide * 0.25, y: 0, duration: 0.4, ease: "power2.out" });
+        juice.float("Out of time", this.cx, this.gy - this.segH * 5, { parent: this.fx, size: 30, color: 0xffffff, stroke: 0x2b4a1d });
+        gsap.to(this.fall, { r: this.shownSide * 0.3, y: 0, duration: 0.4, ease: "power2.out" });
       }
     }
   }
 
-  /** The knocked-out brick flies away from the player, plate and all. */
+  private playerX(side: Side) {
+    return this.cx + side * (this.tw / 2 + 50 * this.u);
+  }
+
+  /** One log of the trunk, with its branch if it has one, bottom edge at y. */
+  private drawLog(g: Graphics, y: number, tone: number, x0 = this.cx - this.tw / 2) {
+    const { tw, segH } = this;
+    const top = y - segH;
+    g.rect(x0, top, tw, segH + 0.5).fill({ color: BARK[tone % 2] });
+    g.rect(x0, top, tw * 0.14, segH + 0.5).fill({ color: BARK_LIGHT, alpha: 0.55 });
+    g.rect(x0 + tw * 0.86, top, tw * 0.14, segH + 0.5).fill({ color: BARK_DARK, alpha: 0.6 });
+    // bark grooves, offset per log so the trunk doesn't look tiled
+    const off = tone % 2 ? 0.12 : 0;
+    for (const k of [0.3, 0.55, 0.75]) {
+      const gx = x0 + tw * (k + off * (k > 0.5 ? -1 : 1));
+      g.roundRect(gx, top + segH * 0.12, Math.max(2, tw * 0.035), segH * 0.62, 2).fill({ color: BARK_DARK, alpha: 0.55 });
+    }
+  }
+
+  private drawBranch(g: Graphics, y: number, side: -1 | 1, x0 = this.cx) {
+    const { tw, segH, bl } = this;
+    const by = y - segH * 0.55;
+    const bh = segH * 0.22;
+    const start = x0 + side * (tw / 2 - 2);
+    const end = start + side * bl;
+    g.poly([start, by - bh / 2, end, by - bh * 0.28, end, by + bh * 0.28, start, by + bh / 2]).fill({ color: BRANCH });
+    g.poly([start, by - bh / 2, end, by - bh * 0.28, end, by - bh * 0.1, start, by - bh * 0.15]).fill({ color: BARK_LIGHT, alpha: 0.5 });
+    // a twig and leaves at the end
+    const lx = end - side * bl * 0.12;
+    g.circle(lx, by - bh * 0.4, segH * 0.3).fill({ color: LEAF[1] });
+    g.circle(lx + side * segH * 0.22, by - bh * 0.1, segH * 0.26).fill({ color: LEAF[0] });
+    g.circle(lx - side * segH * 0.2, by - bh * 0.6, segH * 0.22).fill({ color: LEAF[2] });
+    g.circle(start + side * bl * 0.55, by - bh * 0.9, segH * 0.16).fill({ color: LEAF[0] });
+  }
+
+  /** The chopped log flies off away from the player, branch and all. */
   private flyOff(side: Side, branch: -1 | 0 | 1, tone: number) {
     const g = new Graphics();
-    const t = TRUNK_TONES[tone];
-    const parts: Box[] = [];
-    if (branch === -1) parts.push(box(-TRUNK - BRANCH_LEN, -TRUNK, SEG_H * 0.42, SEG_H * 0.42 + 0.4, -0.5, 0.5, TONES.blue, true));
-    parts.push(box(-TRUNK, TRUNK, 0, SEG_H, -TRUNK, TRUNK, t));
-    if (branch === 1) parts.push(box(TRUNK, TRUNK + BRANCH_LEN, SEG_H * 0.42, SEG_H * 0.42 + 0.4, -0.5, 0.5, TONES.blue, true));
-    for (const p of parts) drawBox(g, p, this.pr);
-    const c = screen(this.pr, 0, SEG_H / 2, 0);
-    g.pivot.set(c.x, c.y);
-    g.position.set(c.x, c.y);
+    const y = this.gy;
+    this.drawLog(g, y, tone);
+    if (branch !== 0) this.drawBranch(g, y, branch);
+    const cy = y - this.segH / 2;
+    g.pivot.set(this.cx, cy);
+    g.position.set(this.cx, cy);
     this.fx.addChild(g);
     const dir = -side;
-    this.flying.push({ g, vx: dir * (520 + Math.random() * 120), vy: -260 - Math.random() * 80, vr: dir * (5 + Math.random() * 3), life: 1.2 });
+    this.flying.push({ g, vx: dir * (560 + Math.random() * 120), vy: -280 - Math.random() * 80, vr: dir * (5 + Math.random() * 3), life: 1.2 });
   }
 
   render(dt: number) {
     this.t += dt;
-    const pr = this.pr;
     const segs = this.sim.segments;
-    const off = this.drop.v * SEG_H;
+    const { gy, segH } = this;
 
-    // ground: a wide plate the trunk stands in
-    const ground = this.groundG.clear();
-    drawBox(ground, box(-5.2, 5.2, -0.5, 0, -2.4, 2.4, TONES.ice), pr);
+    const cl = this.clouds.clear();
+    for (let i = 0; i < 3; i++) {
+      const x = ((this.t * (8 + i * 4) + i * 260) % (this.w + 240)) - 120;
+      const y = this.h * (0.12 + i * 0.09);
+      const s = 1 - i * 0.18;
+      cl.circle(x, y, 22 * s).circle(x + 24 * s, y - 10 * s, 26 * s).circle(x + 52 * s, y, 20 * s).fill({ color: 0xffffff, alpha: 0.85 });
+    }
 
     const back = this.backG.clear();
     const trunk = this.trunkG.clear();
@@ -169,17 +247,15 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
     const n = Math.min(segs.length, VISIBLE + 1);
     for (let i = 0; i < n; i++) {
       const s = segs[i];
-      const y0 = i * SEG_H + off;
-      const t = TRUNK_TONES[s.tone];
-      const top = i === n - 1;
-      drawBox(trunk, box(-TRUNK, TRUNK, y0, y0 + SEG_H, -TRUNK, TRUNK, t, top), pr);
-      if (s.branch === -1) drawBox(back, box(-TRUNK - BRANCH_LEN, -TRUNK, y0 + SEG_H * 0.42, y0 + SEG_H * 0.42 + 0.4, -0.5, 0.5, TONES.blue, true), pr);
-      if (s.branch === 1) drawBox(front, box(TRUNK, TRUNK + BRANCH_LEN, y0 + SEG_H * 0.42, y0 + SEG_H * 0.42 + 0.4, -0.5, 0.5, TONES.blue, true), pr);
+      const y = gy - (i + this.drop.v) * segH;
+      this.drawLog(trunk, y, s.tone);
+      if (s.branch !== 0) this.drawBranch(s.branch === this.shownSide ? front : back, y, s.branch);
     }
+    // a seam line at the ground and leafy crown off the top
+    trunk.rect(this.cx - this.tw / 2, gy - 1, this.tw, 2).fill({ color: BARK_DARK });
 
     this.drawPlayer();
 
-    // flying bricks
     for (let i = this.flying.length - 1; i >= 0; i--) {
       const f = this.flying[i];
       f.life -= dt;
@@ -193,43 +269,64 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
         this.flying.splice(i, 1);
       }
     }
-
     this.drawBar();
   }
 
+  /** The woodcutter, drawn facing right; mirrored when standing on the right. */
   private drawPlayer() {
-    const g = this.playerG.clear();
     const side = this.shownSide;
-    // the left player stands behind the trunk in this camera, the right one in front of everything
-    const idx = this.world.getChildIndex(this.playerG);
-    const want = side < 0 ? this.world.getChildIndex(this.backG) + 1 : this.world.getChildIndex(this.frontG);
-    if (idx !== want) this.world.setChildIndex(this.playerG, Math.min(want, this.world.children.length - 1));
-    const lunge = this.swing.v * 0.45;
-    const bob = this.dead ? 0 : Math.abs(Math.sin(this.t * 3)) * 0.04;
-    const x = side * (PX - lunge);
-    const z = PZ;
-    const pr = this.pr;
-    const legs = box(x - 0.36, x + 0.36, 0, 0.8, z - 0.3, z + 0.3, TONES.ink);
-    const body = box(x - 0.48, x + 0.48, 0.8 + bob, 1.85 + bob, z - 0.36, z + 0.36, TONES.coral);
-    const head = box(x - 0.36, x + 0.36, 1.9 + bob, 2.55 + bob, z - 0.34, z + 0.34, TONES.yellow, true);
-    // mallet: a handle and a head that swings toward the trunk
-    const reach = 0.55 + this.swing.v * 0.5;
-    const hx = x - side * (0.48 + reach);
-    const handle = box(Math.min(x - side * 0.48, hx), Math.max(x - side * 0.48, hx), 1.25 + bob, 1.4 + bob, z - 0.08, z + 0.08, TONES.ink);
-    const mallet = box(hx - 0.22, hx + 0.22, 1.05 + bob, 1.6 + bob, z - 0.25, z + 0.25, TONES.blue);
-    // painter's order: +x is nearer the camera, so the mallet goes in front only for the left player
-    const order = side < 0 ? [legs, body, head, handle, mallet] : [mallet, handle, legs, body, head];
-    for (const p of order) drawBox(g, p, pr);
-    const foot = screen(pr, x, 0, z);
-    g.pivot.set(foot.x, foot.y);
-    g.position.set(foot.x, foot.y - this.fall.y * pr.S);
-    g.rotation = this.fall.r;
+    const u = this.u;
+    const bob = this.dead ? 0 : Math.abs(Math.sin(this.t * 3)) * 1.2;
+    const g = this.body.clear();
+    // boots and legs
+    g.roundRect(-15, -8, 13, 8, 3).fill({ color: 0x3b2414 });
+    g.roundRect(2, -8, 15, 8, 3).fill({ color: 0x3b2414 });
+    g.rect(-13, -40, 11, 33).fill({ color: 0x2d4f8a });
+    g.rect(2, -40, 11, 33).fill({ color: 0x2d4f8a });
+    // plaid shirt
+    const top = -80 - bob;
+    g.roundRect(-18, top, 36, 44 + bob, 9).fill({ color: 0xd43c2f });
+    for (const yy of [12, 24, 36]) g.rect(-18, top + yy, 36, 3).fill({ color: 0x8a1f16, alpha: 0.6 });
+    for (const xx of [-9, 3]) g.rect(xx, top + 2, 3, 40).fill({ color: 0x8a1f16, alpha: 0.5 });
+    g.rect(-18, -42, 36, 5).fill({ color: 0x3b2414 });
+    // head, beard, beanie
+    const hy = top - 12;
+    g.circle(0, hy, 13).fill({ color: 0xf2c39b });
+    g.poly([-12, hy + 1, 12, hy + 1, 9, hy + 13, 0, hy + 17, -9, hy + 13]).fill({ color: 0x7a4a25 });
+    g.circle(6, hy - 2, 1.8).fill({ color: 0x1d1d1f });
+    g.roundRect(-14, hy - 16, 28, 11, 5).fill({ color: 0xc9302c });
+    g.rect(-14, hy - 8, 28, 4).fill({ color: 0x8a1f16 });
+    g.circle(0, hy - 17, 4).fill({ color: 0xf5f5f5 });
+
+    // arm and axe: raised behind the head at rest, swung flat into the trunk on a chop
+    const a = this.axe.clear();
+    const ang = -2.3 + 2.45 * this.swing.v;
+    const sx = 4;
+    const sy = top + 10;
+    const cos = Math.cos(ang);
+    const sin = Math.sin(ang);
+    const along = (d: number, n = 0) => [sx + cos * d - sin * n, sy + sin * d + cos * n] as const;
+    const [hx, hy2] = along(22);
+    a.moveTo(sx, sy).lineTo(hx, hy2).stroke({ color: 0xd43c2f, width: 9, cap: "round" });
+    a.circle(hx, hy2, 5).fill({ color: 0xf2c39b });
+    const [ex, ey] = along(62);
+    a.moveTo(hx - cos * 6, hy2 - sin * 6).lineTo(ex, ey).stroke({ color: 0x8b5a2b, width: 5, cap: "round" });
+    const p1 = along(48, -3);
+    const p2 = along(64, -3);
+    const p3 = along(68, 16);
+    const p4 = along(44, 14);
+    a.poly([...p1, ...p2, ...p3, ...p4]).fill({ color: 0xb9c2cc });
+    a.moveTo(...p3).lineTo(...p4).stroke({ color: 0xeef2f6, width: 2.5 });
+
+    this.player.scale.set(side < 0 ? u : -u, u);
+    this.player.position.set(this.playerX(side), this.gy - this.fall.y);
+    this.player.rotation = this.fall.r;
   }
 
   private drawBar() {
     const g = this.bar.clear();
     const bw = Math.min(this.w * 0.56, 260);
-    const bh = 12;
+    const bh = 14;
     const x = (this.w - bw) / 2;
     const y = 86;
     const k = this.sim.energy / ENERGY_MAX;
@@ -240,10 +337,11 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
     }
     if (!low) this.lowWarned = false;
     const pulse = low ? 0.5 + 0.5 * Math.sin(this.t * 14) : 0;
-    g.roundRect(x, y, bw, bh, 4).fill({ color: this.ctx.dark ? 0x2a2c33 : 0xe7e2d8 });
-    if (k > 0) g.roundRect(x, y, Math.max(8, bw * k), bh, 4).fill({ color: low ? hex(TONES.coral.face) : hex(TONES.yellow.face) });
-    g.roundRect(x, y + bh - 3, Math.max(8, bw * k), 3, 2).fill({ color: low ? hex(TONES.coral.deep) : hex(TONES.yellow.deep), alpha: k > 0 ? 1 : 0 });
-    if (pulse) g.roundRect(x - 3, y - 3, bw + 6, bh + 6, 6).stroke({ width: 2, color: hex(TONES.coral.face), alpha: pulse });
+    g.roundRect(x - 3, y - 3, bw + 6, bh + 6, 9).fill({ color: 0x3b2414 });
+    g.roundRect(x, y, bw, bh, 7).fill({ color: 0x5e3a19 });
+    if (k > 0) g.roundRect(x, y, Math.max(10, bw * k), bh, 7).fill({ color: low ? 0xff4d3d : 0xffc83d });
+    if (k > 0) g.roundRect(x + 3, y + 2, Math.max(4, bw * k - 6), 4, 2).fill({ color: 0xffffff, alpha: 0.35 });
+    if (pulse) g.roundRect(x - 6, y - 6, bw + 12, bh + 12, 11).stroke({ width: 2.5, color: 0xff4d3d, alpha: pulse });
   }
 
   destroy() {

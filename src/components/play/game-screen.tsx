@@ -7,13 +7,13 @@ import type { GameHost, RunRecord } from "@/games/core/host";
 import { getSound } from "@/games/core/sound";
 import type { GameModule, GameResult } from "@/games/core/types";
 import { loaders } from "@/games/registry";
-import { gameById, modeTone } from "@/lib/games";
+import { gameById } from "@/lib/games";
 import { freshSeed, hashSeed } from "@/lib/play/rng";
 import { recordRun, useNow, usePlayer, activeVisit, type RunOutcome } from "@/lib/play/store";
 import { DEMO_TABLE } from "@/lib/play/venues";
 import { cn } from "@/lib/utils";
 
-import { GameArt } from "./game-art";
+import { artBg, GameArt } from "./game-art";
 import { GameCanvas } from "./game-canvas";
 import { ModeChip, Stud } from "./ui";
 
@@ -190,10 +190,23 @@ export function GameScreen({ id }: { id: string }) {
           )}
           {mod?.kind === "pixi" && !mod.hideScore && (
             <div className="flex flex-col items-center">
-              <span key={score} className="tf-num tf-bump text-5xl leading-none font-semibold tracking-[-0.04em] text-ink">
+              <span
+                key={score}
+                className={cn(
+                  "tf-num tf-bump text-5xl leading-none font-semibold tracking-[-0.04em]",
+                  backdrop === "scene" ? "text-white [text-shadow:0_2px_0_rgb(0_0_0/0.35),0_0_12px_rgb(0_0_0/0.25)]" : "text-ink",
+                )}
+              >
                 {score}
               </span>
-              <span className="mt-1 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{mod.scoreLabel ?? "score"}</span>
+              <span
+                className={cn(
+                  "mt-1 text-xs font-semibold tracking-[0.06em] uppercase",
+                  backdrop === "scene" ? "text-white/90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]" : "text-muted-foreground",
+                )}
+              >
+                {mod.scoreLabel ?? "score"}
+              </span>
             </div>
           )}
           <span className="tf-studs pointer-events-auto opacity-90" title={visit ? "Earning studs at your table" : "Practice: no studs"}>
@@ -213,8 +226,8 @@ export function GameScreen({ id }: { id: string }) {
       {(phase === "ready" || phase === "loading") && (
         <Sheet
           title={
-            <div className={`flex h-full w-full items-center justify-center tf-game-tile__art--${modeTone[meta.mode]}`}>
-              <GameArt id={id} className="tf-rise h-auto max-h-[60%] w-[78%] max-w-[360px]" />
+            <div className="flex h-full w-full items-center justify-center" style={{ background: artBg(id) }}>
+              <GameArt id={id} fit="slice" className="tf-rise h-full w-full" />
             </div>
           }
         >

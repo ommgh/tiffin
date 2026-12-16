@@ -3,7 +3,7 @@ import type { GameResult, InputEvent, Sim } from "../core/types";
 /*
   Tap Tug: one phone flat between two players. Each taps their own half to pull the knot their way.
   Pull it over your line, or have it on your side when the time runs out, to win the round. First to two rounds.
-  Player 0 is the bottom half (you, blue), player 1 the top half (your friend, coral).
+  Player 0 is the bottom half (you, blue), player 1 the top half (your friend, red).
 */
 
 export const END = 1000;

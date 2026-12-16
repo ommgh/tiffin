@@ -1,9 +1,7 @@
 import gsap from "gsap";
 import { Container, Graphics, type FederatedPointerEvent } from "pixi.js";
 
-import { drawTopBrick } from "../block-fit/view";
-import { TONES } from "../core/bricks3d";
-import { drawPips, P_TONE, playerOf, tints, TwinLabel } from "../core/duo";
+import { drawPips, P_TONE, playerOf, TwinLabel } from "../core/duo";
 import { hex } from "../core/juice";
 import { buzz } from "../core/sound";
 import type { GameView, ViewContext } from "../core/types";
@@ -32,9 +30,11 @@ export class TapTugView implements GameView<TapTugSim, TugEvent> {
     this.tapHere = new TwinLabel(ctx, 20, "600");
     this.tapHere.set("Tap your half as fast as you can");
     this.tapHere.a.alpha = this.tapHere.b.alpha = 0.6;
-    const [ta, tb] = tints(ctx.dark);
-    this.tapHere.backing(ta, tb);
-    this.big.backing(ta, tb);
+    // a tug of war on a mown field: dark text on white chalk boards
+    for (const l of [this.tapHere, this.big]) {
+      l.a.style.fill = l.b.style.fill = 0x1f3a14;
+      l.backing(0xffffff);
+    }
     ctx.stage.addChild(this.bg, this.rope, this.hud, this.tapHere.root, this.fx, this.big.root);
     ctx.app.stage.on("pointerdown", this.onDown);
     ctx.sound.preload(["tug-tap", "countdown-tick", "countdown-go", "win", "lose"]);
@@ -92,7 +92,7 @@ export class TapTugView implements GameView<TapTugSim, TugEvent> {
         this.pop();
         if (e.winner !== -1) {
           const y = e.winner === 0 ? this.h - 70 : 70;
-          juice.burst(this.w / 2, y, { parent: this.fx, colors: [hex(P_TONE[e.winner].face), hex(TONES.yellow.face), 0xffffff], count: 22, speed: 340, size: 8 });
+          juice.burst(this.w / 2, y, { parent: this.fx, colors: [hex(P_TONE[e.winner].face), 0xffd02b, 0xffffff], count: 22, speed: 340, size: 8 });
           juice.shake(6);
         }
       } else if (e.type === "match") {
@@ -124,44 +124,53 @@ export class TapTugView implements GameView<TapTugSim, TugEvent> {
     this.flash[0] = Math.max(0, this.flash[0] - dt * 6);
     this.flash[1] = Math.max(0, this.flash[1] - dt * 6);
 
-    const [tb, tc] = tints(this.ctx.dark);
     const g = this.bg.clear();
     const mid = h / 2 + this.knot;
-    g.rect(0, 0, w, mid).fill({ color: tc });
-    g.rect(0, mid, w, h - mid).fill({ color: tb });
-    if (this.flash[1] > 0) g.rect(0, 0, w, mid).fill({ color: 0xffffff, alpha: 0.18 * this.flash[1] });
-    if (this.flash[0] > 0) g.rect(0, mid, w, h - mid).fill({ color: 0xffffff, alpha: 0.18 * this.flash[0] });
-    // finish lines: a row of small bricks across each end
+    // mown grass stripes
+    g.rect(0, 0, w, h).fill({ color: 0x5fb548 });
+    for (let y = 0; y < h; y += 64) g.rect(0, y, w, 32).fill({ color: 0x6cc152 });
+    // each side's ground, tinted by team, shows who is winning
+    g.rect(0, 0, w, mid).fill({ color: hex(P_TONE[1].face), alpha: 0.12 + 0.2 * this.flash[1] });
+    g.rect(0, mid, w, h - mid).fill({ color: hex(P_TONE[0].face), alpha: 0.12 + 0.2 * this.flash[0] });
+    // chalk: the centre mark and each team's line
+    g.rect(0, h / 2 - 2, w, 4).fill({ color: 0xffffff, alpha: 0.45 });
     const R = this.reach();
     for (const [y, p] of [
       [h / 2 + R, 0],
       [h / 2 - R, 1],
     ] as const) {
-      const tone = P_TONE[p];
-      const cs = 18;
-      for (let x = 8; x < w - 8; x += cs + 6) g.roundRect(x, y - 3, cs, 6, 2).fill({ color: hex(tone.deep), alpha: 0.55 });
+      g.rect(0, y - 3, w, 6).fill({ color: 0xffffff, alpha: 0.9 });
+      const fx = p === 0 ? 22 : w - 22;
+      const dir = p === 0 ? -1 : 1;
+      g.rect(fx - 1.5, y + dir * 26, 3, 26).fill({ color: 0x5b4636 });
+      g.poly([fx, y + dir * 26, fx + (p === 0 ? 20 : -20), y + dir * 20, fx, y + dir * 13]).fill({ color: hex(P_TONE[p].face) });
     }
 
-    // the rope, with stripes that slide as it moves
+    // the rope, with a twist that slides as it moves
     const r = this.rope.clear();
     const rx = w / 2;
-    r.roundRect(rx - 5, 24, 10, h - 48, 5).fill({ color: hex(TONES.ink.face) });
-    const off = this.knot % 22;
-    for (let y = 24 + off - 22; y < h - 24; y += 22) {
+    r.roundRect(rx - 6, 24, 12, h - 48, 6).fill({ color: 0xc9a063 });
+    const off = ((this.knot % 14) + 14) % 14;
+    for (let y = 24 + off - 14; y < h - 24; y += 14) {
       const y0 = Math.max(24, y);
-      const y1 = Math.min(h - 24, y + 9);
-      if (y1 > y0) r.rect(rx - 5, y0, 10, y1 - y0).fill({ color: hex(TONES.ink.deep) });
+      const y1 = Math.min(h - 24, y + 6);
+      if (y1 > y0) r.poly([rx - 6, y0, rx + 6, y0 + 4, rx + 6, Math.min(y1 + 4, h - 24), rx - 6, y1]).fill({ color: 0x9c7a44 });
     }
+    // a red ribbon tied round the middle of the rope
     const k = 54;
-    drawTopBrick(r, rx - k / 2, mid - k / 2, k, TONES.yellow);
+    r.poly([rx, mid, rx - 24, mid - 16, rx - 24, mid + 16]).fill({ color: 0xd62839 });
+    r.poly([rx, mid, rx + 24, mid - 16, rx + 24, mid + 16]).fill({ color: 0xd62839 });
+    r.poly([rx - 3, mid, rx - 14, mid + 28, rx - 6, mid + 26]).fill({ color: 0xb01e2d });
+    r.poly([rx + 3, mid, rx + 14, mid - 28, rx + 6, mid - 26]).fill({ color: 0xb01e2d });
+    r.circle(rx, mid, 8).fill({ color: 0xb01e2d });
 
     // timer bar across the knot and round pips
     const hud = this.hud.clear();
     if (s.phase === "play") {
       const left = s.timeLeft / (60 * 15);
       const bw = w * 0.5 * left;
-      hud.roundRect(w / 2 - bw / 2 - k, mid - 2, bw / 2, 4, 2).fill({ color: this.ctx.ink, alpha: 0.25 });
-      hud.roundRect(w / 2 + k, mid - 2, bw / 2, 4, 2).fill({ color: this.ctx.ink, alpha: 0.25 });
+      hud.roundRect(w / 2 - bw / 2 - k, mid - 2, bw / 2, 4, 2).fill({ color: 0xffffff, alpha: 0.7 });
+      hud.roundRect(w / 2 + k, mid - 2, bw / 2, 4, 2).fill({ color: 0xffffff, alpha: 0.7 });
     }
     drawPips(hud, 24, h / 2 + 34, s.wins[0], 2, P_TONE[0]);
     drawPips(hud, w - 24, h / 2 - 34, s.wins[1], 2, P_TONE[1], 9, true);

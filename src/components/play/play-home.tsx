@@ -3,13 +3,13 @@
 import Link from "next/link";
 
 import { Logo } from "@/components/logo";
-import { gameById, games, modeTone, type Game, type Mode } from "@/lib/games";
+import { gameById, games, type Game, type Mode } from "@/lib/games";
 import { STUDS, tierFor } from "@/lib/play/economy";
 import { activeVisit, useNow, usePlayer, type PlayerState } from "@/lib/play/store";
 import { DEMO_TABLE, DEMO_VENUE, venueById } from "@/lib/play/venues";
 import { isPlayable } from "@/games/registry";
 
-import { GameArt } from "./game-art";
+import { artBg, GameArt } from "./game-art";
 import { Eyebrow, formatLeft, ModeChip, Progress, Skeleton, Studs } from "./ui";
 
 const SECTIONS: { mode: Mode; title: string; note: string }[] = [
@@ -150,8 +150,8 @@ function GameTile({ game, best }: { game: Game; best?: number }) {
   const live = isPlayable(game.id);
   const inner = (
     <>
-      <div className={`tf-game-tile__art tf-game-tile__art--${modeTone[game.mode]}`}>
-        <GameArt id={game.id} className="h-full max-h-[76px] w-auto" />
+      <div className="tf-game-tile__art" style={{ background: artBg(game.id) }}>
+        <GameArt id={game.id} fit="slice" className="h-full w-full" />
       </div>
       <div className="flex flex-col gap-1 p-3">
         <div className="flex items-center justify-between gap-2">

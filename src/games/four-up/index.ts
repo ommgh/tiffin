@@ -6,7 +6,7 @@ const game: PixiGame<FourUpSim, FourEvent> = {
   kind: "pixi",
   createSim: () => new FourUpSim(),
   createView: () => new FourUpView(),
-  backdrop: "plain",
+  backdrop: "scene",
   hideScore: true,
   overDelay: 2300,
 };

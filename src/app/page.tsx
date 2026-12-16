@@ -326,7 +326,7 @@ function Games() {
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead
           eyebrow="Games"
-          title="Nine games on the menu. All one-thumb, all quick."
+          title="Ten games on the menu. All one-thumb, all quick."
           body="Short score-chasers for one, head-to-heads for two, and party games for the whole table."
         />
       </div>
@@ -419,7 +419,7 @@ function Rewards() {
             </div>
           </GlowCard>
           <div className="relative mt-4 w-full rounded-[12px] bg-surface/95 p-2 shadow-[0_20px_40px_-20px_rgba(46,49,66,0.5)] ring-1 ring-line backdrop-blur sm:absolute sm:bottom-0 sm:-left-10 sm:mt-0 sm:w-[250px] lg:-bottom-10">
-            <p className="type-label px-3 pt-1.5 pb-1 text-muted-foreground">Brick Stack · today</p>
+            <p className="type-label px-3 pt-1.5 pb-1 text-muted-foreground">Sky Stack · today</p>
             {board.map((r) => (
               <div key={r.rank} className={cn("tf-board__row", r.you && "is-you")}>
                 <span className={r.rank === 1 ? "tf-board__rank tf-board__rank--1" : "tf-board__rank"}>{r.rank}</span>
@@ -469,9 +469,9 @@ function ForCafes() {
             <div className="grid content-start gap-2 rounded-[10px] bg-ground/60 p-3 ring-1 ring-line">
               {(
                 [
-                  ["Brick Stack", true],
-                  ["Imposter", true],
-                  ["Most Likely To", false],
+                  ["Sky Stack", true],
+                  ["Ludo", true],
+                  ["Snakes & Ladders", false],
                 ] as const
               ).map(([label, on]) => (
                 <div key={label} className="flex items-center justify-between rounded-[7px] bg-surface px-3 py-2.5 text-sm ring-1 ring-line">

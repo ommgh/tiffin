@@ -3,13 +3,13 @@ import { createRng, type Rng } from "@/lib/play/rng";
 import type { GameResult, InputEvent, Sim } from "../core/types";
 
 /*
-  Timber: a brick trunk with plates sticking out left or right. Tap a side to stand there and knock out
-  the bottom brick. Don't stand under a plate. The energy bar drains all the time and each knock tops it up,
+  Timber: a tree trunk with branches sticking out left or right. Tap a side to stand there and chop out
+  the bottom log. Don't stand under a branch. The energy bar drains all the time and each knock tops it up,
   and it drains faster the higher you go. Integers only, so the server can replay it.
 */
 
 export type Side = -1 | 1;
-/** -1 left plate, 0 none, 1 right plate */
+/** -1 left branch, 0 none, 1 right branch */
 export type Branch = -1 | 0 | 1;
 
 export const VISIBLE = 8;
@@ -23,7 +23,7 @@ export type TimberEvent =
   | { type: "timeout" };
 
 export class TimberSim implements Sim<TimberEvent> {
-  /** segments[0] is the brick at the player's height */
+  /** segments[0] is the log at the player's height */
   segments: { branch: Branch; tone: number }[] = [];
   side: Side = -1;
   energy = ENERGY_START;
@@ -57,7 +57,7 @@ export class TimberSim implements Sim<TimberEvent> {
     const i = this.made++;
     const prev = this.segments[this.segments.length - 1];
     let branch: Branch = 0;
-    // the first few are clear, and a plate is always followed by a clear brick or one on the same side
+    // the first few are clear, and a branch is always followed by a clear log or one on the same side
     if (i >= 3) {
       if (prev && prev.branch !== 0) branch = this.rng.chance(0.35) ? prev.branch : 0;
       else {
@@ -113,6 +113,6 @@ export class TimberSim implements Sim<TimberEvent> {
   }
 
   result(): GameResult {
-    return { score: this.chops, unit: this.chops === 1 ? "brick" : "bricks" };
+    return { score: this.chops, unit: this.chops === 1 ? "chop" : "chops" };
   }
 }

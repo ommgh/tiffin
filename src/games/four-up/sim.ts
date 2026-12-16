@@ -1,7 +1,7 @@
 import type { GameResult, InputEvent, Sim } from "../core/types";
 
 /*
-  Four Up: a 7 wide, 6 high wall. Take turns dropping a brick into a column; it falls to the lowest gap.
+  Four Up: a 7 wide, 6 high wall. Take turns dropping a disc into a column; it falls to the lowest gap.
   Four of your colour in a line (across, up or diagonal) wins. Blue (you) goes first.
 */
 
@@ -15,7 +15,7 @@ export type FourEvent =
   | { type: "full"; col: number };
 
 export class FourUpSim implements Sim<FourEvent> {
-  /** row 0 is the bottom; 0 empty, 1 blue, 2 coral */
+  /** row 0 is the bottom; 0 empty, 1 yellow (you), 2 red (friend) */
   grid: number[] = [];
   turn: 0 | 1 = 0;
   moves = 0;

@@ -6,8 +6,8 @@ const game: PixiGame<TimberSim, TimberEvent> = {
   kind: "pixi",
   createSim: () => new TimberSim(),
   createView: () => new TimberView(),
-  backdrop: "sky",
-  scoreLabel: "bricks",
+  backdrop: "scene",
+  scoreLabel: "chops",
   overDelay: 1500,
 };
 export default game;

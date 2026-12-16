@@ -26,7 +26,7 @@ export type GameResult = {
   won?: boolean | null;
   /** short line for the result card, e.g. "Blue wins 2 to 1" */
   line?: string;
-  /** a score unit for display, e.g. "bricks", "lines" */
+  /** a score unit for display, e.g. "chops", "lines" */
   unit?: string;
   /** true when a higher score is not better (no personal best) */
   noBest?: boolean;
@@ -81,7 +81,7 @@ export type PixiGame<S extends Sim<any> = Sim, E extends SimEvent = SimEvent> = 
   createSim(): S;
   createView(): GameView<S, E>;
   /** how the canvas background looks behind the game */
-  backdrop?: "sky" | "plain" | "table";
+  backdrop?: "sky" | "plain" | "table" | "scene";
   /** the HUD label next to the score */
   scoreLabel?: string;
   /** hide the score in the HUD (duo games draw their own) */

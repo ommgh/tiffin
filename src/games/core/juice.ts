@@ -2,7 +2,7 @@ import gsap from "gsap";
 import { Container, Sprite, Text, Texture, Graphics } from "pixi.js";
 
 /*
-  Game feel helpers shared by every view: brick-bit particles, screen shake, floating text and pulses.
+  Game feel helpers shared by every view: particles, screen shake, floating text and pulses.
   These are visual only. They may use Math.random because they never touch the sim.
 */
 
