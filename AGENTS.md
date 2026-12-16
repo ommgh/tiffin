@@ -50,7 +50,7 @@ The brand is built from toy bricks: coral, lemon and sky blue on a warm paper gr
 
 - Tokens and component classes are in `src/app/globals.css`: colours (`--ground`, `--surface`, `--ink`, `--brick-blue|yellow|coral` and their `-deep` partners, `--action`), lips (`--lip-*`), `--lift`, and the `tf-` component classes (`tf-btn`, `tf-chip`, `tf-tile`, `tf-studs`, `tf-code`, `tf-board__row`, `tf-streak__tier`, `tf-progress`, `tf-rail`). Tailwind utilities map to the same tokens (`bg-ground`, `text-muted-foreground`, `bg-blue`, and so on). Use them; do not hard-code new colours.
 - Light and dark themes follow `prefers-color-scheme`.
-- Type is Geist (Geist Mono for room and redemption codes only). Headlines are semibold with tight negative tracking. Numbers use tabular numerals (`tf-num`).
+- Type (Om's pick, Dec 2026): **Bungee** for headings (`--font-heading`; one weight, caps by design, no negative tracking) and **Space Grotesk** for body text (`--font-sans`). An unlayered rule in `globals.css` puts every h1 to h3 in Bungee, so Tailwind weight and tracking classes on headings don't apply. Geist Mono stays for room and redemption codes. Games are not brand: anything inside `.tf-game-surface` (the game canvas and React game boards) uses `--font-game` (Geist), and Pixi games read their font from that element. Numbers use tabular numerals (`tf-num`).
 - Corners: 4px for buttons and chips, 6px cards, 12px tiles, 28px app icon. Round shapes are for studs only.
 - Mode colours are fixed: solo is blue, duo is coral, group is yellow.
 - White text is only allowed on `--action` (#2a62e0). Yellow and coral buttons take ink text.

@@ -15,8 +15,9 @@ type Listeners = {
 
 const isDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 
-function readFont(): string[] {
-  const fam = getComputedStyle(document.body).fontFamily || "sans-serif";
+function readFont(el: HTMLElement): string[] {
+  // read from the game's own element: games use the game font, not the brand body font
+  const fam = getComputedStyle(el).fontFamily || "sans-serif";
   return fam.split(",").map((f) => f.trim().replace(/^["']|["']$/g, ""));
 }
 
@@ -70,7 +71,7 @@ export class GameHost {
     } catch {
       /* ignore */
     }
-    this.juice.font = readFont();
+    this.juice.font = readFont(this.el);
     this.juice.attach(this.root);
     app.canvas.style.display = "block";
     app.canvas.style.touchAction = "none";

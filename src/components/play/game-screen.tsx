@@ -195,12 +195,12 @@ export function GameScreen({ id }: { id: string }) {
             onScore={setScore}
             onOver={onOver}
             onFirstInput={() => setTouched(true)}
-            className="absolute inset-0"
+            className="tf-game-surface absolute inset-0"
           />
         )}
 
         {ReactGame && (phase === "playing" || phase === "result") && (
-          <div className="absolute inset-0 overflow-y-auto">
+          <div className="tf-game-surface absolute inset-0 overflow-y-auto">
             <ReactGame
               key={seed}
               seed={seed}
