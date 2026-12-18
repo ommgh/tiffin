@@ -101,6 +101,7 @@
   --color-tint-coral: var(--tint-coral);
   --color-action: var(--action);
   --color-positive: var(--positive);
+  --color-critical: var(--critical);
   --font-sans: var(--font-space-grotesk), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-game: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
@@ -931,7 +932,8 @@ body {
    utilities on any h1 to h3. Games are not brand: anything inside
    .tf-game-surface keeps the plain game font (Geist).
    ------------------------------------------------------------------ */
-:is(h1, h2, h3):not(.tf-game-surface *) {
+/* the console takes only a light brand touch: its page title, not every section heading */
+:is(h1, h2, h3):not(.tf-game-surface *, .tf-console h2, .tf-console h3) {
   font-family: var(--font-heading);
   font-weight: 400;
   letter-spacing: 0;
@@ -939,4 +941,27 @@ body {
 }
 .tf-game-surface {
   font-family: var(--font-game);
+}
+
+/* Printing table QR cards from the console: only the cards go on paper. */
+@media print {
+  .tf-console-chrome,
+  .tf-no-print {
+    display: none !important;
+  }
+  .tf-console main {
+    max-width: none;
+    padding: 0;
+  }
+  .tf-print-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12mm !important;
+  }
+  .tf-print-card {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border: 1px solid #d8d6cf;
+    background: #fff !important;
+    color: #141519 !important;
+  }
 }

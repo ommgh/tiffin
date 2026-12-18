@@ -41,17 +41,21 @@ export function awardsForRun(o: {
   isBest: boolean;
   bestPaidThisVisit: boolean;
   won: boolean | null | undefined;
+  /** the venue's studs per run; the plan's defaults when left out */
+  earn?: { finish: number; win: number; personalBest: number; playCapPerVisit: number };
 }): Award[] {
+  const earn = o.earn ?? STUDS;
   const out: Award[] = [];
-  let room = Math.max(0, STUDS.playCapPerVisit - o.playEarned);
-  const finish = Math.min(STUDS.finish, room);
+  let room = Math.max(0, earn.playCapPerVisit - o.playEarned);
+  const finish = Math.min(earn.finish, room);
   if (finish > 0) out.push({ reason: "Finished a game", studs: finish });
   room -= finish;
   if (o.won) {
-    const win = Math.min(STUDS.win, room);
+    const win = Math.min(earn.win, room);
     if (win > 0) out.push({ reason: "Won the match", studs: win });
   }
-  if (o.isBest && !o.bestPaidThisVisit) out.push({ reason: "New personal best", studs: STUDS.personalBest });
+  if (o.isBest && !o.bestPaidThisVisit && earn.personalBest > 0)
+    out.push({ reason: "New personal best", studs: earn.personalBest });
   return out;
 }
 

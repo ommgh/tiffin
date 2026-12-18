@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { awardsForRun, isoWeek, REDEEM_MS, streakOf, STUDS, VISIT_MS, weekIndex, type Award } from "./economy";
+import { loadVenueConfig } from "./venue-config";
 import { findTable, venueById } from "./venues";
 
 /*
@@ -178,7 +179,8 @@ export function checkIn(code: string, now: number): CheckIn {
   const vs = venueStats(s, t.venue.id);
   const weeks = vs.weeks.includes(week) ? vs.weeks : [...vs.weeks, week].slice(-60);
   const nextStats: VenueStats = { ...vs, visits: vs.visits + 1, weeks };
-  const awards: Award[] = [{ reason: "Checked in at the table", studs: STUDS.checkIn }];
+  const checkInStuds = loadVenueConfig().earning.checkIn;
+  const awards: Award[] = checkInStuds > 0 ? [{ reason: "Checked in at the table", studs: checkInStuds }] : [];
   const { streak } = streakOf(weeks, week);
   for (const [m, bonus] of [
     [4, STUDS.streak4],
@@ -225,6 +227,7 @@ export function recordRun(o: {
       isBest,
       bestPaidThisVisit: visit.bestsPaid.includes(o.game),
       won: o.won,
+      earn: loadVenueConfig().earning,
     });
     const play = awards.filter((a) => a.reason !== "New personal best").reduce((a, b) => a + b.studs, 0);
     const paidBest = awards.some((a) => a.reason === "New personal best");

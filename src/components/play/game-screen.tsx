@@ -16,6 +16,7 @@ import {
   activeVisit,
   type RunOutcome,
 } from "@/lib/play/store";
+import { useVenueConfig } from "@/lib/play/venue-config";
 import { DEMO_TABLE } from "@/lib/play/venues";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ const today = () => {
 export function GameScreen({ id }: { id: string }) {
   const meta = gameById(id)!;
   const p = usePlayer();
+  const venueCfg = useVenueConfig();
   const now = useNow(30_000);
   const [mod, setMod] = useState<GameModule | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
@@ -158,6 +160,20 @@ export function GameScreen({ id }: { id: string }) {
   const backdrop = mod?.kind === "pixi" ? (mod.backdrop ?? "plain") : "plain";
   const ReactGame = mod?.kind === "react" ? mod.Component : null;
   const best = p?.bests[id];
+
+  if (venueCfg.gamesOff.includes(id))
+    return (
+      <div className="fixed inset-0 tf-backdrop-plain">
+        <Sheet>
+          <ModeChip mode={meta.mode} />
+          <h1 className="text-3xl font-semibold tracking-[-0.04em]">{meta.name}</h1>
+          <p className="text-muted-foreground">This cafe has switched {meta.name} off for now. Pick another game.</p>
+          <Link href="/play" className="tf-btn w-full">
+            Back to games
+          </Link>
+        </Sheet>
+      </div>
+    );
 
   if (!loaders[id])
     return (

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { gameById, games, type Game, type Mode } from "@/lib/games";
-import { STUDS, tierFor } from "@/lib/play/economy";
+import { tierFor } from "@/lib/play/economy";
 import { activeVisit, useNow, usePlayer, type PlayerState } from "@/lib/play/store";
+import { loadVenueConfig, useVenueConfig } from "@/lib/play/venue-config";
 import { DEMO_TABLE, DEMO_VENUE, venueById } from "@/lib/play/venues";
 import { isPlayable } from "@/games/registry";
 
@@ -21,6 +22,7 @@ const SECTIONS: { mode: Mode; title: string; note: string }[] = [
 
 export function PlayHome() {
   const p = usePlayer();
+  const cfg = useVenueConfig();
   const now = useNow(30_000);
   const ready = p && now;
   const visit = ready ? activeVisit(p, now) : null;
@@ -60,7 +62,7 @@ export function PlayHome() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             {games
-              .filter((g) => g.mode === s.mode)
+              .filter((g) => g.mode === s.mode && !cfg.gamesOff.includes(g.id))
               .map((g) => (
                 <GameTile key={g.id} game={g} best={p?.bests[g.id]} />
               ))}
@@ -92,7 +94,8 @@ function VisitCard({ p, now }: { p: PlayerState; now: number }) {
   const venue = venueById(visit.venueId) ?? DEMO_VENUE;
   const stats = p.venues[venue.id];
   const { tier, next } = tierFor(stats?.visits ?? 0);
-  const left = Math.max(0, STUDS.playCapPerVisit - visit.playEarned);
+  const cap = loadVenueConfig().earning.playCapPerVisit;
+  const left = Math.max(0, cap - visit.playEarned);
   return (
     <section className="tf-card tf-rise flex flex-col gap-3 p-5">
       <div className="flex items-center justify-between gap-2">
@@ -107,7 +110,7 @@ function VisitCard({ p, now }: { p: PlayerState; now: number }) {
           {next ? ` · ${next.visits - (stats?.visits ?? 0)} more ${next.visits - (stats?.visits ?? 0) === 1 ? "visit" : "visits"} to ${next.name}` : ""}
         </p>
       </div>
-      <Progress value={visit.playEarned} max={STUDS.playCapPerVisit} />
+      <Progress value={visit.playEarned} max={Math.max(1, cap)} />
       <p className="text-sm text-muted-foreground">
         {left > 0 ? (
           <>

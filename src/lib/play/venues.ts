@@ -1,42 +1,25 @@
 /*
-  Demo venue data. Until the console and the database exist, the player app runs against this one demo
+  Demo venue data. Until the database exists, the player app runs against this one demo
   cafe so the whole flow (scan, play, earn, redeem) works end to end. Swap for an API call later.
 */
 
-export type Reward = { id: string; name: string; note: string; cost: number; tone: "blue" | "yellow" | "coral" };
+import { applyConfig, DEMO_VENUE, loadVenueConfig, type Venue } from "./venue-config";
 
-export type Venue = {
-  id: string;
-  name: string;
-  area: string;
-  /** table code prefix, e.g. CK for CK07 */
-  prefix: string;
-  tables: number;
-  rewards: Reward[];
-};
-
-export const DEMO_VENUE: Venue = {
-  id: "copper-kettle",
-  name: "Copper Kettle Cafe",
-  area: "Demo cafe",
-  prefix: "CK",
-  tables: 12,
-  rewards: [
-    { id: "cookie", name: "Choco chip cookie", note: "Fresh from the counter", cost: 120, tone: "yellow" },
-    { id: "chai", name: "Cutting chai", note: "Any time, any table", cost: 180, tone: "coral" },
-    { id: "fries", name: "Peri peri fries", note: "A side on the house", cost: 260, tone: "yellow" },
-    { id: "cold-coffee", name: "Cold coffee", note: "Regular size", cost: 340, tone: "blue" },
-    { id: "brownie", name: "Brownie with ice cream", note: "The big one", cost: 480, tone: "coral" },
-  ],
-};
+export { DEMO_VENUE };
+export type { Reward, Venue } from "./venue-config";
 
 export const VENUES: Venue[] = [DEMO_VENUE];
+
+/** Venues with each cafe's console settings applied (on this device until the database exists). */
+function live(): Venue[] {
+  return VENUES.map((v) => (v.id === DEMO_VENUE.id ? applyConfig(v, loadVenueConfig()) : v));
+}
 export const DEMO_TABLE = "CK07";
 
 /** Parse a table code like "ck07" into its venue and table number. */
 export function findTable(code: string): { venue: Venue; table: number; code: string } | null {
   const c = code.trim().toUpperCase();
-  for (const v of VENUES) {
+  for (const v of live()) {
     if (!c.startsWith(v.prefix)) continue;
     const n = Number(c.slice(v.prefix.length));
     if (Number.isInteger(n) && n >= 1 && n <= v.tables) return { venue: v, table: n, code: `${v.prefix}${String(n).padStart(2, "0")}` };
@@ -45,5 +28,5 @@ export function findTable(code: string): { venue: Venue; table: number; code: st
 }
 
 export function venueById(id: string | null | undefined): Venue | null {
-  return VENUES.find((v) => v.id === id) ?? null;
+  return live().find((v) => v.id === id) ?? null;
 }

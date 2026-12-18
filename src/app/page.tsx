@@ -667,6 +667,7 @@ function Footer() {
           <a className="text-muted-foreground hover:text-ink" href="#cafes">For cafes</a>
           <a className="text-muted-foreground hover:text-ink" href="#games">Games</a>
           <a className="text-muted-foreground hover:text-ink" href={pilotHref}>Contact</a>
+          <a className="text-muted-foreground hover:text-ink" href="/console">Cafe console</a>
           <a className="text-muted-foreground hover:text-ink" href="#rewards">Rewards</a>
         </div>
       </div>

@@ -10,7 +10,7 @@ Build the whole platform in this one Next.js app:
 
 1. **Marketing site** (`/`): the landing page. Done as the first step.
 2. **Player app** (planned, `/play`, `/t/[tableCode]`): a mobile-first PWA opened from the table QR. Guests play straight away with no sign-up; signing up (phone OTP or Google) keeps their studs, streaks and history. Guest sessions merge into the account on sign-up.
-3. **Business console** (planned, `/console`): venue registration, tables and QR cards, which games are on, studs per run, rewards and their stud prices, daily caps, staff redemption, weekly stats.
+3. **Business console** (`/console`, first version Dec 2026): venue registration, tables and QR cards, which games are on, studs per run, rewards and their stud prices, daily caps, staff redemption, weekly stats. Built so far: overview (example numbers), redeem, games and studs per run, rewards and daily cap, tables with printable QR cards, settings. Until the database exists, settings live on the device in `src/lib/play/venue-config.ts` (`useVenueConfig`, `saveVenueConfig`) and the player app on the same device reads them, so the demo table follows the console. Venue registration, sign-in for staff and live stats wait for the API. The console takes only a light brand touch: its page titles are Bungee, section headings are not.
 4. **Platform admin** (planned, `/admin`): venues, abuse review, game catalogue.
 
 ### Product rules (do not break)
