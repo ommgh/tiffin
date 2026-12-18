@@ -15,6 +15,13 @@
       "when": 1797601593631,
       "tag": "0001_presence",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797602866026,
+      "tag": "0002_spend_boards",
+      "breakpoints": true
     }
   ]
 }

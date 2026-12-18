@@ -17,6 +17,10 @@ export type Visit = {
   playEarned: number;
   bestsPaid: string[];
   verified?: boolean;
+  /** 4 digits staff type with the bill total to fill the spend card */
+  billCode?: string | null;
+  /** this visit's bill is already on the card */
+  billed?: boolean;
 };
 export type RunRecord = {
   id: string;
@@ -53,7 +57,14 @@ export type VenueInfo = {
   needsLocation?: boolean;
   /** guests sign in before swapping studs (every cafe but the demo) */
   needsSignIn?: boolean;
+  /** the cafe's spend card, when switched on. headStart is the rupees a new card starts with. */
+  spendCard?: { threshold: number; reward: string; headStart: number; expiryDays: number } | null;
+  /** monthly leaderboard prize, when switched on */
+  board?: { prize: string; winners: number } | null;
 };
+
+/** progress null: no card yet (or it ran out), so the next bill starts a new one with the head start. */
+export type SpendCardState = { progress: number | null; completed: number; lastEntryAt: number };
 
 /** The player's state as the server keeps it. Device-only settings (sound, motion) are added on the phone. */
 export type ServerPlayerState = {
@@ -66,6 +77,7 @@ export type ServerPlayerState = {
   ledger: LedgerEntry[];
   redemptions: Redemption[];
   venueInfo: Record<string, VenueInfo>;
+  spend?: Record<string, SpendCardState>;
   /** google: whether "Sign in with Google" is switched on for this site */
   account: { isGuest: boolean; email: string | null; google: boolean };
 };

@@ -11,7 +11,10 @@ import { loadVenueConfig, useVenueConfig } from "@/lib/play/venue-config";
 import { DEMO_TABLE, DEMO_VENUE, venueById } from "@/lib/play/venues";
 import { isPlayable } from "@/games/registry";
 
+import { serverMode } from "@/lib/backend";
+
 import { artBg, GameArt } from "./game-art";
+import { SpendCard } from "./spend-card";
 import { Eyebrow, formatLeft, ModeChip, Progress, Skeleton, Studs } from "./ui";
 
 const SECTIONS: { mode: Mode; title: string; note: string }[] = [
@@ -51,6 +54,20 @@ export function PlayHome() {
 
       {ready ? <VisitCard p={p} now={now} /> : <Skeleton className="h-36" />}
       {ready && <RewardNudge studs={studs} venueId={venue.id} />}
+      {ready && visit && <SpendCard p={p} venueId={visit.venueId} now={now} />}
+      {ready && visit && serverMode && (
+        <Link href="/play/leaders" className="tf-card flex items-center justify-between gap-3 p-4">
+          <span>
+            <span className="block font-semibold tracking-[-0.01em]">This month&apos;s leaderboard</span>
+            <span className="text-sm text-muted-foreground">
+              {p.venueInfo?.[visit.venueId]?.board
+                ? `Top players win ${p.venueInfo[visit.venueId]!.board!.prize}.`
+                : `See where you rank at ${venue.name}.`}
+            </span>
+          </span>
+          <span aria-hidden className="text-xl">→</span>
+        </Link>
+      )}
 
       {SECTIONS.map((s) => (
         <section key={s.mode} className="flex flex-col gap-3" aria-labelledby={`mode-${s.mode}`}>

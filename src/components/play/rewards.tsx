@@ -9,6 +9,7 @@ import { serverMode } from "@/lib/backend";
 import { DEMO_VENUE, venueById, type Reward } from "@/lib/play/venues";
 
 import { GoogleButton } from "./me";
+import { SpendCard } from "./spend-card";
 import { BackLink, Eyebrow, formatClock, Progress, Skeleton, Studs } from "./ui";
 
 const nowMs = () => Date.now();
@@ -99,6 +100,8 @@ export function Rewards() {
             );
           })}
       </ul>
+
+      <SpendCard p={p} venueId={venue.id} now={now} />
 
       {history.length > 0 && (
         <section className="flex flex-col gap-2">

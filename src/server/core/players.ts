@@ -1,14 +1,15 @@
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 
 import { gameById } from "@/lib/games";
 import type { CheckInResponse, RedeemResponse, RunResponse, ServerPlayerState, VenueInfo, VenueStats } from "@/lib/play/api-types";
 import { awardsForRun, isoWeek, REDEEM_MS, streakOf, STUDS, VISIT_MS, weekIndex, type Award } from "@/lib/play/economy";
 
 import type { DB, Tx } from "../db";
-import { bests, ledger, playerVenues, redemptions, rewards, runs, user, venues, visits } from "../db/schema";
+import { bests, ledger, playerVenues, redemptions, rewards, runs, spendCards, spendEntries, user, venues, visits } from "../db/schema";
 import { googleEnabled } from "../flags";
 import { code4, newId } from "./crypto";
 import { keyMatches, positionOf, withinCafe } from "./presence";
+import { headStartOf, isExpired, newBillCode, sanitizeSpendCard } from "./spend";
 import { findTable, getVenues, type VenueRow } from "./venues";
 
 /*
@@ -73,6 +74,11 @@ function infoOf(v: Awaited<ReturnType<typeof getVenues>>[number]): VenueInfo {
     demo: r.demo,
     needsLocation: !r.demo && r.lat !== null && r.lng !== null,
     needsSignIn: !r.demo,
+    spendCard: (() => {
+      const c = sanitizeSpendCard(r.spendCard);
+      return c.on ? { threshold: c.threshold, reward: c.reward, headStart: headStartOf(c), expiryDays: c.expiryDays } : null;
+    })(),
+    board: r.board?.on && r.board.prize ? { prize: r.board.prize, winners: r.board.winners } : null,
   };
 }
 
@@ -81,14 +87,22 @@ export async function loadState(db: Tx, userId: string, now = new Date()): Promi
   await expireCodes(db, userId, now);
   const [u] = await db.select().from(user).where(eq(user.id, userId));
   if (!u) throw new Error("no such player");
-  const [pv, visit, bs, rs, ls, rds] = await Promise.all([
+  const [pv, visit, bs, rs, ls, rds, cards] = await Promise.all([
     db.select().from(playerVenues).where(eq(playerVenues.playerId, userId)),
     activeVisit(db, userId, now),
     db.select().from(bests).where(eq(bests.playerId, userId)),
     db.select().from(runs).where(eq(runs.playerId, userId)).orderBy(desc(runs.createdAt)).limit(60),
     db.select().from(ledger).where(eq(ledger.playerId, userId)).orderBy(desc(ledger.id)).limit(100),
     db.select().from(redemptions).where(eq(redemptions.playerId, userId)).orderBy(desc(redemptions.createdAt)).limit(30),
+    db.select().from(spendCards).where(eq(spendCards.playerId, userId)),
   ]);
+  const billed = visit
+    ? (await db
+        .select({ id: spendEntries.id })
+        .from(spendEntries)
+        .where(and(eq(spendEntries.visitId, visit.id), isNull(spendEntries.voidedAt)))
+        .limit(1)).length > 0
+    : false;
   const venueIds = new Set(pv.map((p) => p.venueId));
   if (visit) venueIds.add(visit.venueId);
   const info = await getVenues(db, [...venueIds]);
@@ -107,6 +121,8 @@ export async function loadState(db: Tx, userId: string, now = new Date()): Promi
           playEarned: visit.playEarned,
           bestsPaid: visit.bestsPaid,
           verified: visit.verified,
+          billCode: visit.billCode,
+          billed,
         }
       : null,
     bests: Object.fromEntries(bs.map((b) => [b.game, b.score])),
@@ -135,6 +151,13 @@ export async function loadState(db: Tx, userId: string, now = new Date()): Promi
       status: r.status,
     })),
     venueInfo: Object.fromEntries(info.map((v) => [v.row.id, infoOf(v)])),
+    spend: Object.fromEntries(
+      cards.map((c) => {
+        const row = info.find((v) => v.row.id === c.venueId)?.row;
+        const expired = row ? isExpired(sanitizeSpendCard(row.spendCard), c.lastEntryAt, now) : false;
+        return [c.venueId, { progress: expired ? null : c.progress, completed: c.completed, lastEntryAt: ms(c.lastEntryAt) }];
+      }),
+    ),
   };
 }
 
@@ -222,6 +245,7 @@ export async function checkIn(db: DB, userId: string, input: CheckInInput, now =
       startedAt: now,
       expiresAt: new Date(ms(now) + VISIT_MS),
       verified,
+      billCode: await newBillCode(tx, v.id, now),
     });
     const awards = verified ? await startEarning(tx, userId, v, now) : [];
     return { ok: true as const, fresh: true, awards, venueId: v.id, table: t.code, verified, distance };
@@ -434,7 +458,16 @@ export async function mergeGuest(db: DB, from: string, to: string) {
       insert into bests (player_id, game, score, at)
       select ${to}, game, score, at from bests where player_id = ${from}
       on conflict (player_id, game) do update set score = greatest(bests.score, excluded.score)`);
-    for (const t of ["visits", "runs", "ledger", "redemptions"])
+    // spend cards add up; the later activity date wins
+    await tx.execute(sql`
+      insert into spend_cards (player_id, venue_id, progress, completed, started_at, last_entry_at)
+      select ${to}, venue_id, progress, completed, started_at, last_entry_at from spend_cards where player_id = ${from}
+      on conflict (player_id, venue_id) do update set
+        progress = spend_cards.progress + excluded.progress,
+        completed = spend_cards.completed + excluded.completed,
+        started_at = least(spend_cards.started_at, excluded.started_at),
+        last_entry_at = greatest(spend_cards.last_entry_at, excluded.last_entry_at)`);
+    for (const t of ["visits", "runs", "ledger", "redemptions", "spend_entries", "prize_claims"])
       await tx.execute(sql`update ${sql.identifier(t)} set player_id = ${to} where player_id = ${from}`);
     if (guest?.name)
       await tx

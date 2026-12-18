@@ -5,8 +5,10 @@ import {
   Gift,
   LayoutDashboard,
   QrCode,
+  Receipt,
   Settings,
   Ticket,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +27,8 @@ import { ConsoleGate } from "./gate";
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/console", label: "Overview", icon: LayoutDashboard },
   { href: "/console/redeem", label: "Redeem", icon: Ticket },
+  { href: "/console/bills", label: "Spend card", icon: Receipt },
+  { href: "/console/leaderboard", label: "Leaderboard", icon: Trophy },
   { href: "/console/games", label: "Games", icon: Gamepad2 },
   { href: "/console/rewards", label: "Rewards", icon: Gift },
   { href: "/console/tables", label: "Tables & QR", icon: QrCode },

@@ -25,6 +25,14 @@ const created = () => ts("created_at").notNull().defaultNow();
 
 export type EarningJson = { checkIn: number; finish: number; personalBest: number; win: number; playCapPerVisit: number };
 
+/** The spend card: rupees billed across visits fill a card that ends in a treat. Never turns into studs. */
+export type SpendCardJson = { on: boolean; threshold: number; reward: string; headStartPct: number; maxBill: number; expiryDays: number };
+/** Monthly leaderboards: the top players each month win a prize the cafe hands over in person. */
+export type BoardJson = { on: boolean; prize: string; winners: number };
+
+export const SPEND_CARD_DEFAULT: SpendCardJson = { on: false, threshold: 1000, reward: "Free cookie", headStartPct: 20, maxBill: 5000, expiryDays: 90 };
+export const BOARD_DEFAULT: BoardJson = { on: false, prize: "", winners: 3 };
+
 /** A cafe or restaurant on Tiffin. */
 export const venues = pgTable("venues", {
   id: text("id").primaryKey(),
@@ -45,6 +53,8 @@ export const venues = pgTable("venues", {
   lat: doublePrecision("lat"),
   lng: doublePrecision("lng"),
   radiusM: integer("radius_m").notNull().default(150),
+  spendCard: jsonb("spend_card").$type<SpendCardJson>().notNull().default(SPEND_CARD_DEFAULT),
+  board: jsonb("board").$type<BoardJson>().notNull().default(BOARD_DEFAULT),
   createdAt: created(),
 });
 
@@ -191,6 +201,8 @@ export const visits = pgTable(
     bestsPaid: text("bests_paid").array().notNull().default(sql`'{}'::text[]`),
     /** passed the location check; an unverified visit can play but pays no studs */
     verified: boolean("verified").notNull().default(true),
+    /** 4 digits the guest shows so staff can add the bill to their spend card */
+    billCode: text("bill_code"),
   },
   (t) => [index("visits_player_idx").on(t.playerId, t.expiresAt), index("visits_venue_idx").on(t.venueId, t.startedAt)],
 );
@@ -275,4 +287,68 @@ export const redemptions = pgTable(
     index("redemptions_player_idx").on(t.playerId, t.createdAt),
     index("redemptions_venue_idx").on(t.venueId, t.createdAt),
   ],
+);
+
+/** A guest's spend card at one cafe. progress is in rupees and includes the head start. */
+export const spendCards = pgTable(
+  "spend_cards",
+  {
+    playerId: text("player_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venues.id, { onDelete: "cascade" }),
+    progress: integer("progress").notNull().default(0),
+    completed: integer("completed").notNull().default(0),
+    startedAt: ts("started_at").notNull(),
+    lastEntryAt: ts("last_entry_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.venueId] })],
+);
+
+/** Every bill staff typed in, one per visit. Voided entries stay for the owner's log. */
+export const spendEntries = pgTable(
+  "spend_entries",
+  {
+    id: text("id").primaryKey(),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venues.id, { onDelete: "cascade" }),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    visitId: text("visit_id").references(() => visits.id, { onDelete: "set null" }),
+    tableCode: text("table_code").notNull().default(""),
+    amount: integer("amount").notNull(),
+    progressAfter: integer("progress_after").notNull(),
+    /** this bill filled the card: staff hand over the card's treat */
+    completedCard: boolean("completed_card").notNull().default(false),
+    reward: text("reward").notNull().default(""),
+    enteredBy: text("entered_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: created(),
+    voidedAt: ts("voided_at"),
+    voidedBy: text("voided_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [index("spend_entries_venue_idx").on(t.venueId, t.createdAt), index("spend_entries_visit_idx").on(t.visitId)],
+);
+
+/** A monthly leaderboard prize the cafe handed over. game is a game id or "overall". */
+export const prizeClaims = pgTable(
+  "prize_claims",
+  {
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venues.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    game: text("game").notNull(),
+    rank: integer("rank").notNull(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    prize: text("prize").notNull(),
+    claimedAt: ts("claimed_at").notNull(),
+    claimedBy: text("claimed_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.venueId, t.month, t.game, t.rank] })],
 );

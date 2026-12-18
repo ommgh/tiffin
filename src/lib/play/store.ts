@@ -34,6 +34,8 @@ export type PlayerState = {
   venueInfo?: Record<string, VenueInfo>;
   /** server mode only */
   account?: ServerPlayerState["account"];
+  /** server mode only: spend cards by venue */
+  spend?: ServerPlayerState["spend"];
 };
 
 const KEY = "tiffin.player.v1";
