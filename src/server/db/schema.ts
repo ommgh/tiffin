@@ -224,6 +224,10 @@ export const runs = pgTable(
     inputs: integer("inputs").notNull(),
     won: boolean("won"),
     studs: integer("studs").notNull().default(0),
+    /** passed the server's check (ticket, replay, time played); unchecked runs pay nothing and stay off boards */
+    checked: boolean("checked").notNull().default(false),
+    /** why a run didn't pass, for the log */
+    checkNote: text("check_note"),
     best: boolean("best").notNull().default(false),
     createdAt: created(),
   },
@@ -351,4 +355,20 @@ export const prizeClaims = pgTable(
     claimedBy: text("claimed_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [primaryKey({ columns: [t.venueId, t.month, t.game, t.rank] })],
+);
+
+/** A run's ticket: the server picks the seed when a game starts, and the finished run must bring it back. */
+export const runTickets = pgTable(
+  "run_tickets",
+  {
+    id: text("id").primaryKey(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    game: text("game").notNull(),
+    seed: bigint("seed", { mode: "number" }).notNull(),
+    issuedAt: ts("issued_at").notNull(),
+    usedAt: ts("used_at"),
+  },
+  (t) => [index("run_tickets_player_idx").on(t.playerId, t.issuedAt)],
 );

@@ -11,6 +11,7 @@ import { gameById } from "@/lib/games";
 import { freshSeed, hashSeed } from "@/lib/play/rng";
 import {
   recordRun,
+  startRun,
   useNow,
   usePlayer,
   activeVisit,
@@ -42,6 +43,9 @@ export function GameScreen({ id }: { id: string }) {
   const [score, setScore] = useState(0);
   const [touched, setTouched] = useState(false);
   const [seed, setSeed] = useState(0);
+  // the server's ticket for this round; the finished run brings it back
+  const ticket = useRef<string | null>(null);
+  const [starting, setStarting] = useState(false);
   const [end, setEnd] = useState<{
     result: GameResult;
     out: RunOutcome;
@@ -79,14 +83,20 @@ export function GameScreen({ id }: { id: string }) {
     if (h) setPhase((ph) => (ph === "loading" ? "ready" : ph));
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     const sound = getSound();
     sound.unlock();
     sound.play("ui-tap");
+    setStarting(true);
+    // the server picks the seed, so it can replay the round; on the device, or offline, pick one here
+    const t = await startRun(id);
+    setStarting(false);
+    ticket.current = t?.ticket ?? null;
     const s =
-      mod?.kind === "pixi" && mod.dailySeed
+      t?.seed ??
+      (mod?.kind === "pixi" && mod.dailySeed
         ? hashSeed(`daily:${today()}`)
-        : freshSeed();
+        : freshSeed());
     setSeed(s);
     setScore(0);
     setTouched(false);
@@ -97,14 +107,16 @@ export function GameScreen({ id }: { id: string }) {
       host.current.start(s);
     }
     setPhase("playing");
-  }, [mod, reduced]);
+  }, [mod, reduced, id]);
 
   const finish = useCallback(
     async (
       result: GameResult,
-      run: { seed: number; ticks: number; inputs: number },
+      run: { seed: number; ticks: number; inputs: number; log?: unknown[] },
     ) => {
       const out = await recordRun({
+        ticket: ticket.current,
+        log: run.log,
         game: id,
         score: result.score,
         won: result.won,
@@ -114,7 +126,9 @@ export function GameScreen({ id }: { id: string }) {
         inputs: run.inputs,
         now: Date.now(),
       });
-      setEnd({ result, out });
+      ticket.current = null;
+      // the server's replayed score stands
+      setEnd({ result: out.score !== undefined && !out.error ? { ...result, score: out.score } : result, out });
       setPhase("result");
       const sound = getSound();
       if (out.isBest && out.prevBest !== null) sound.play("new-best");
@@ -131,6 +145,7 @@ export function GameScreen({ id }: { id: string }) {
         seed: run.seed,
         ticks: run.ticks,
         inputs: run.inputs.length,
+        log: run.inputs,
       }),
     [finish],
   );
@@ -357,13 +372,13 @@ export function GameScreen({ id }: { id: string }) {
             )}
             <button
               type="button"
-              onClick={start}
+              onClick={() => void start()}
               disabled={
-                phase === "loading" || (mod?.kind === "pixi" && !hostReady)
+                starting || phase === "loading" || (mod?.kind === "pixi" && !hostReady)
               }
               className="tf-btn tf-btn--lg mt-2 w-full disabled:opacity-60"
             >
-              {phase === "loading" ? "Loading" : "Play"}
+              {phase === "loading" ? "Loading" : starting ? "Starting…" : "Play"}
             </button>
             <div className="flex items-center justify-between gap-3">
               <Link
@@ -409,7 +424,7 @@ export function GameScreen({ id }: { id: string }) {
           <ResultSheet
             end={end}
             best={best}
-            onAgain={start}
+            onAgain={() => void start()}
             visitOn={!!visit}
           />
         )}
@@ -514,6 +529,8 @@ function ResultSheet({
         </ul>
       ) : out.error ? (
         <p className="rounded-md bg-tint-coral p-3 text-sm leading-5">{out.error}</p>
+      ) : out.notice ? (
+        <p className="rounded-md bg-tint-coral p-3 text-sm leading-5">{out.notice}</p>
       ) : out.practice ? (
         <p className="rounded-md bg-sunken p-3 text-sm leading-5 text-muted-foreground">
           Practice round, so no studs this time.{" "}

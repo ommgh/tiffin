@@ -8,6 +8,7 @@ import type { DB, Tx } from "../db";
 import { bests, ledger, playerVenues, redemptions, rewards, runs, spendCards, spendEntries, user, venues, visits } from "../db/schema";
 import { googleEnabled } from "../flags";
 import { code4, newId } from "./crypto";
+import { checkRun, noteForGuest } from "./checks";
 import { keyMatches, positionOf, withinCafe } from "./presence";
 import { headStartOf, isExpired, newBillCode, sanitizeSpendCard } from "./spend";
 import { findTable, getVenues, type VenueRow } from "./venues";
@@ -254,7 +255,17 @@ export async function checkIn(db: DB, userId: string, input: CheckInInput, now =
   return { ...out, state: await loadState(db, userId, now) };
 }
 
-export type RunInput = { game: string; score: number; won?: boolean | null; noBest?: boolean; seed: number; ticks: number; inputs: number };
+/** inputs is the host's input log (an array) for canvas games; ticket comes from /api/play/start. */
+export type RunInput = {
+  game: string;
+  score: number;
+  won?: boolean | null;
+  noBest?: boolean;
+  seed: number;
+  ticks: number;
+  inputs: unknown;
+  ticket?: unknown;
+};
 
 const int = (n: unknown, lo: number, hi: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : lo);
 
@@ -265,23 +276,32 @@ export async function recordRun(db: DB, userId: string, raw: RunInput, now = new
   const o = {
     score: int(raw.score, 0, 10_000_000),
     won: raw.won === true ? true : raw.won === false ? false : null,
-    noBest: raw.noBest === true,
+    // only solo games have personal bests, whatever the phone says
+    noBest: game.mode !== "solo" || raw.noBest === true,
     seed: int(raw.seed, 0, Number.MAX_SAFE_INTEGER),
     ticks: int(raw.ticks, 0, 2_000_000_000),
-    inputs: int(raw.inputs, 0, 2_000_000_000),
+    inputs: Array.isArray(raw.inputs) ? raw.inputs.length : int(raw.inputs, 0, 2_000_000_000),
   };
   const out = await db.transaction(async (tx) => {
     await lockPlayer(tx, userId);
+    // the server's own score: ticket, replay of the inputs, time played (core/checks.ts)
+    const check = await checkRun(tx, userId, game.id, raw, now);
+    if (check.checked) {
+      o.score = check.score;
+      o.won = check.won;
+      if (check.ticks) o.ticks = check.ticks;
+      o.inputs = check.inputs;
+    }
     const [prev] = await tx
       .select()
       .from(bests)
       .where(and(eq(bests.playerId, userId), eq(bests.game, game.id)));
     const prevBest = prev ? prev.score : null;
-    const isBest = !o.noBest && o.score > 0 && (prevBest === null || o.score > prevBest);
+    const isBest = check.checked && !o.noBest && o.score > 0 && (prevBest === null || o.score > prevBest);
     const visit = await activeVisit(tx, userId, now);
     let awards: Award[] = [];
-    // an unverified visit (no location yet) plays but doesn't pay
-    if (visit?.verified) {
+    // an unverified visit (no location yet) plays but doesn't pay, and neither does a run that failed its check
+    if (visit?.verified && check.checked) {
       const [v] = await tx.select().from(venues).where(eq(venues.id, visit.venueId));
       // a game the cafe switched off still plays, it just doesn't pay
       if (v && !v.gamesOff.includes(game.id)) {
@@ -313,8 +333,17 @@ export async function recordRun(db: DB, userId: string, raw: RunInput, now = new
       won: o.won,
       studs: awards.reduce((a, b) => a + b.studs, 0),
       best: isBest,
+      checked: check.checked,
+      checkNote: check.note,
     });
-    return { awards, isBest, prevBest, practice: !visit?.verified };
+    return {
+      awards,
+      isBest,
+      prevBest,
+      practice: !visit?.verified || !check.checked,
+      score: o.score,
+      notice: check.checked ? null : noteForGuest(check.note),
+    };
   });
   return { ...out, state: await loadState(db, userId, now) };
 }

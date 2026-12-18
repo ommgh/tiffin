@@ -89,5 +89,15 @@ export type ServerPlayerState = {
 export type CheckInResponse =
   | { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string; verified: boolean; distance: number | null; state: ServerPlayerState }
   | { ok: false; reason: string; need?: "card" | "location"; venueName?: string };
-export type RunResponse = { awards: Award[]; isBest: boolean; prevBest: number | null; practice: boolean; state: ServerPlayerState };
+/** score is the server's own (from replaying the inputs); notice says why a run didn't count. */
+export type RunResponse = {
+  awards: Award[];
+  isBest: boolean;
+  prevBest: number | null;
+  practice: boolean;
+  score: number;
+  notice: string | null;
+  state: ServerPlayerState;
+};
+export type StartResponse = { ticket: string; seed: number };
 export type RedeemResponse = { ok: true; redemption: Redemption; state: ServerPlayerState } | { ok: false; reason: string; need?: "signin" };

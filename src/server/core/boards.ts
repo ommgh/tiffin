@@ -8,7 +8,7 @@ import { guestName } from "./spend";
 
 /*
   Monthly leaderboards per cafe. Each solo game has a board of best scores, and "overall" ranks
-  studs earned from games. Only runs from verified visits count, so the presence checks hold.
+  studs earned from games. Only checked runs (core/checks.ts) from verified visits count, so the presence and score checks hold.
   The cafe can set a prize for the top few each month; staff hand it over in person and mark it
   given in the console. Every finished game still pays its few capped studs as before.
 */
@@ -65,7 +65,7 @@ async function ranked(db: Tx, venueId: string, game: string, month: string) {
     with s as (
       select r.player_id, ${score} as score, min(r.created_at) as first_at
       from runs r join visits v on v.id = r.visit_id
-      where r.venue_id = ${venueId} and v.verified and r.created_at >= ${from} and r.created_at < ${to} ${gameFilter}
+      where r.venue_id = ${venueId} and v.verified and r.checked and r.created_at >= ${from} and r.created_at < ${to} ${gameFilter}
       group by r.player_id
     )
     select s.player_id, s.score, u.name, u.is_anonymous,

@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { authClient } from "@/lib/auth-client";
 import { api, ApiError, serverMode } from "@/lib/backend";
 
-import type { CheckInResponse, LedgerEntry, Redemption, RedeemResponse, RunResponse, ServerPlayerState, VenueInfo, VenueStats, Visit, RunRecord } from "./api-types";
+import type { CheckInResponse, LedgerEntry, Redemption, RedeemResponse, RunResponse, ServerPlayerState, StartResponse, VenueInfo, VenueStats, Visit, RunRecord } from "./api-types";
 import { awardsForRun, isoWeek, REDEEM_MS, streakOf, STUDS, VISIT_MS, weekIndex, type Award } from "./economy";
 import { loadVenueConfig, setRemoteVenueConfig } from "./venue-config";
 import { findTable, setRemoteVenues, venueById } from "./venues";
@@ -193,7 +193,8 @@ function demo_checkIn(code: string, now: number): CheckIn {
   return { ok: true, fresh: true, awards, venueId: t.venue.id, table: t.code };
 }
 
-export type RunOutcome = { awards: Award[]; isBest: boolean; prevBest: number | null; practice: boolean; error?: string };
+/** score: the server's own score after replaying the run; notice: why a run didn't count. */
+export type RunOutcome = { awards: Award[]; isBest: boolean; prevBest: number | null; practice: boolean; error?: string; score?: number; notice?: string | null };
 
 /** Record a finished run and pay its studs if a visit is running. */
 function demo_recordRun(o: {
@@ -411,16 +412,30 @@ export async function checkIn(code: string, now: number, opts: CheckInOptions = 
 }
 
 /** Record a finished run and pay its studs if a visit is running. */
-export async function recordRun(o: Parameters<typeof demo_recordRun>[0]): Promise<RunOutcome> {
+export async function recordRun(
+  o: Parameters<typeof demo_recordRun>[0] & { ticket?: string | null; log?: unknown[] },
+): Promise<RunOutcome> {
   if (!serverMode) return demo_recordRun(o);
   try {
-    const { now: _now, ...run } = o;
+    const { now: _now, log, ticket, ...run } = o;
     void _now;
-    const r = await call(() => api<RunResponse>("/api/play/run", { body: run }));
+    // the server replays the input log to get its own score
+    const r = await call(() => api<RunResponse>("/api/play/run", { body: { ...run, inputs: log ?? [], ticket: ticket ?? undefined } }));
     applyServer(r.state);
-    return { awards: r.awards, isBest: r.isBest, prevBest: r.prevBest, practice: r.practice };
+    return { awards: r.awards, isBest: r.isBest, prevBest: r.prevBest, practice: r.practice, score: r.score, notice: r.notice };
   } catch (e) {
     return { awards: [], isBest: false, prevBest: null, practice: true, error: `Your score didn't save: ${reasonOf(e)}` };
+  }
+}
+
+/** A game is starting: ask the server for its ticket and seed. Null on the device or if the server can't be reached. */
+export async function startRun(game: string): Promise<StartResponse | null> {
+  if (!serverMode) return null;
+  try {
+    return await call(() => api<StartResponse>("/api/play/start", { body: { game } }));
+  } catch (e) {
+    console.error(e);
+    return null;
   }
 }
 
