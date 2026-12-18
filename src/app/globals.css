@@ -965,3 +965,9 @@ body {
     color: #141519 !important;
   }
 }
+
+/* A button that can't be pressed yet (nothing to save, a field not filled) reads as such. */
+.tf-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

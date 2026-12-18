@@ -5,7 +5,7 @@ import QRCode from "qrcode";
  * Built at render time on the server, so it ships as plain SVG with no client JS.
  * Always dark on white, in both themes, because that is what phone cameras read best.
  */
-export function TableQr({ value, size = 96 }: { value: string; size?: number }) {
+export function TableQr({ value, size = 96, label = "QR code for the demo table" }: { value: string; size?: number; label?: string }) {
   const { modules } = QRCode.create(value, { errorCorrectionLevel: "M" });
   const n = modules.size;
   const quiet = 2;
@@ -24,7 +24,7 @@ export function TableQr({ value, size = 96 }: { value: string; size?: number }) 
       shapeRendering="crispEdges"
       className="flex-none rounded-[6px]"
       role="img"
-      aria-label="QR code for the demo table"
+      aria-label={label}
     >
       <rect width={total} height={total} fill="#ffffff" />
       <path d={d} fill="#141519" />

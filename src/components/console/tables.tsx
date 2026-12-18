@@ -62,7 +62,7 @@ export function ConsoleTables() {
                 <Mark className="size-6" />
                 <span className="text-sm font-semibold">{cfg.name}</span>
               </div>
-              <TableQr value={url} size={148} />
+              <TableQr value={url} size={148} label={`QR code for table ${String(i + 1).padStart(2, "0")}`} />
               <div>
                 <p className="font-[family-name:var(--font-heading)] text-2xl leading-none">
                   Table {String(i + 1).padStart(2, "0")}
