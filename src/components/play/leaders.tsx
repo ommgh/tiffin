@@ -90,7 +90,7 @@ export function Leaders() {
         </section>
       ))}
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Boards">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Boards">
         {(data?.games ?? ["overall"]).map((g) => (
           <button
             key={g}
