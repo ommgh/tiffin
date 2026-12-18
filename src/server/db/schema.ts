@@ -4,6 +4,7 @@ import {
   bigserial,
   boolean,
   index,
+  doublePrecision,
   integer,
   jsonb,
   pgTable,
@@ -36,8 +37,14 @@ export const venues = pgTable("venues", {
   earning: jsonb("earning").$type<EarningJson>().notNull(),
   /** most treats handed out in a day */
   dailyTreatCap: integer("daily_treat_cap").notNull().default(40),
-  /** the public demo cafe: guests may confirm their own codes there */
+  /** the public demo cafe: guests may confirm their own codes there, and no presence checks run */
   demo: boolean("demo").notNull().default(false),
+  /** signs each table's QR key (core/presence.ts); a new secret makes every printed card stop paying */
+  tableSecret: text("table_secret").notNull().default(sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`),
+  /** the cafe's map pin; when set, studs need a check-in within radiusM of it */
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  radiusM: integer("radius_m").notNull().default(150),
   createdAt: created(),
 });
 
@@ -182,6 +189,8 @@ export const visits = pgTable(
     playEarned: integer("play_earned").notNull().default(0),
     /** games whose personal-best bonus this visit already paid */
     bestsPaid: text("bests_paid").array().notNull().default(sql`'{}'::text[]`),
+    /** passed the location check; an unverified visit can play but pays no studs */
+    verified: boolean("verified").notNull().default(true),
   },
   (t) => [index("visits_player_idx").on(t.playerId, t.expiresAt), index("visits_venue_idx").on(t.venueId, t.startedAt)],
 );

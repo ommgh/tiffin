@@ -8,6 +8,7 @@ import { cancelRedemption, confirmRedemption, activeVisit, redeem, tidy, useNow,
 import { serverMode } from "@/lib/backend";
 import { DEMO_VENUE, venueById, type Reward } from "@/lib/play/venues";
 
+import { GoogleButton } from "./me";
 import { BackLink, Eyebrow, formatClock, Progress, Skeleton, Studs } from "./ui";
 
 const nowMs = () => Date.now();
@@ -35,6 +36,8 @@ export function Rewards() {
   const studs = p.venues[venue.id]?.studs ?? 0;
   const open = p.redemptions.find((r) => r.status === "active" && r.venueId === venue.id && r.expiresAt > now);
   const history = p.ledger.filter((l) => l.venueId === venue.id).slice(0, 8);
+  // real cafes ask guests to sign in before a treat, so one person can't swap from many fresh guests
+  const mustSignIn = serverMode && p.account?.isGuest === true && p.venueInfo?.[venue.id]?.needsSignIn === true;
 
   const onRedeem = async (r: Reward) => {
     const res = await redeem(venue.id, r.id, nowMs());
@@ -57,13 +60,22 @@ export function Rewards() {
       </div>
 
       {open && <OpenCode r={open} now={now} demo={!serverMode || p.venueInfo?.[open.venueId]?.demo === true} />}
-      {error && <p className="rounded-md bg-tint-coral p-3 text-sm font-semibold">{error}</p>}
+      {mustSignIn && !open && (
+        <section className="tf-card flex flex-col gap-3 p-5">
+          <h2 className="text-lg font-semibold tracking-[-0.02em]">Sign in to swap studs</h2>
+          <p className="text-sm leading-5 text-muted-foreground">
+            Your studs move to your account and stay yours on any phone. Playing stays free without signing in.
+          </p>
+          {p.account?.google ? <GoogleButton /> : <p className="text-sm">Sign-in isn&apos;t switched on yet. Ask the staff.</p>}
+        </section>
+      )}
+      {error && !mustSignIn && <p className="rounded-md bg-tint-coral p-3 text-sm font-semibold">{error}</p>}
 
       <ul className="flex flex-col gap-3">
         {[...venue.rewards]
           .sort((a, b) => a.cost - b.cost)
           .map((r) => {
-            const can = studs >= r.cost && !open;
+            const can = studs >= r.cost && !open && !mustSignIn;
             return (
               <li key={r.id} className="tf-card flex items-center gap-4 p-4">
                 <BrickScene className="h-14 w-16 shrink-0" camera={{ scale: 18 }} bricks={[{ w: 2, d: 2, tone: r.tone }]} shadow={false} />

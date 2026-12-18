@@ -7,7 +7,17 @@ import type { Earning, Venue } from "./venue-model";
 */
 
 export type LedgerEntry = { at: number; venueId: string; studs: number; reason: string };
-export type Visit = { id: string; venueId: string; table: string; startedAt: number; expiresAt: number; playEarned: number; bestsPaid: string[] };
+/** verified: passed the cafe's location check (always true on the device and at the demo cafe). Unverified visits pay no studs. */
+export type Visit = {
+  id: string;
+  venueId: string;
+  table: string;
+  startedAt: number;
+  expiresAt: number;
+  playEarned: number;
+  bestsPaid: string[];
+  verified?: boolean;
+};
 export type RunRecord = {
   id: string;
   game: string;
@@ -34,7 +44,16 @@ export type Redemption = {
 export type VenueStats = { studs: number; visits: number; weeks: string[]; streakPaid: Record<string, string> };
 
 /** What the player app needs to know about a venue: its guest-facing menu and rules. */
-export type VenueInfo = { venue: Venue; gamesOff: string[]; earning: Earning; demo: boolean };
+export type VenueInfo = {
+  venue: Venue;
+  gamesOff: string[];
+  earning: Earning;
+  demo: boolean;
+  /** the cafe set its map pin, so studs need a check-in from inside the cafe */
+  needsLocation?: boolean;
+  /** guests sign in before swapping studs (every cafe but the demo) */
+  needsSignIn?: boolean;
+};
 
 /** The player's state as the server keeps it. Device-only settings (sound, motion) are added on the phone. */
 export type ServerPlayerState = {
@@ -51,8 +70,12 @@ export type ServerPlayerState = {
   account: { isGuest: boolean; email: string | null; google: boolean };
 };
 
+/**
+  need: "card" means the QR key is missing or old; "location" means ask the phone for its position
+  and send it again (or send skipLocation to play without studs).
+*/
 export type CheckInResponse =
-  | { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string; state: ServerPlayerState }
-  | { ok: false; reason: string };
+  | { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string; verified: boolean; distance: number | null; state: ServerPlayerState }
+  | { ok: false; reason: string; need?: "card" | "location"; venueName?: string };
 export type RunResponse = { awards: Award[]; isBest: boolean; prevBest: number | null; practice: boolean; state: ServerPlayerState };
-export type RedeemResponse = { ok: true; redemption: Redemption; state: ServerPlayerState } | { ok: false; reason: string };
+export type RedeemResponse = { ok: true; redemption: Redemption; state: ServerPlayerState } | { ok: false; reason: string; need?: "signin" };

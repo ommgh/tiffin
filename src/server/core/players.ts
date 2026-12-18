@@ -8,7 +8,8 @@ import type { DB, Tx } from "../db";
 import { bests, ledger, playerVenues, redemptions, rewards, runs, user, venues, visits } from "../db/schema";
 import { googleEnabled } from "../flags";
 import { code4, newId } from "./crypto";
-import { findTable, getVenues } from "./venues";
+import { keyMatches, positionOf, withinCafe } from "./presence";
+import { findTable, getVenues, type VenueRow } from "./venues";
 
 /*
   The stud rules on the server. Every change to a player's studs runs in one transaction that first
@@ -64,7 +65,15 @@ async function expireCodes(tx: Tx, userId: string, now: Date) {
 }
 
 function infoOf(v: Awaited<ReturnType<typeof getVenues>>[number]): VenueInfo {
-  return { venue: v.venue, gamesOff: v.config.gamesOff, earning: v.config.earning, demo: v.row.demo };
+  const r = v.row;
+  return {
+    venue: v.venue,
+    gamesOff: v.config.gamesOff,
+    earning: v.config.earning,
+    demo: r.demo,
+    needsLocation: !r.demo && r.lat !== null && r.lng !== null,
+    needsSignIn: !r.demo,
+  };
 }
 
 /** Everything the player app shows, in one read. */
@@ -97,6 +106,7 @@ export async function loadState(db: Tx, userId: string, now = new Date()): Promi
           expiresAt: ms(visit.expiresAt),
           playEarned: visit.playEarned,
           bestsPaid: visit.bestsPaid,
+          verified: visit.verified,
         }
       : null,
     bests: Object.fromEntries(bs.map((b) => [b.game, b.score])),
@@ -128,52 +138,93 @@ export async function loadState(db: Tx, userId: string, now = new Date()): Promi
   };
 }
 
-/** Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit. */
-export async function checkIn(db: DB, userId: string, code: string, now = new Date()): Promise<CheckInResponse> {
+export type CheckInInput = { code: string; key?: unknown; position?: unknown; skipLocation?: boolean };
+
+/** Visit count, weekly streak and check-in studs: paid once per visit, and only once it is verified. */
+async function startEarning(tx: Tx, userId: string, v: VenueRow, now: Date): Promise<Award[]> {
+  const week = isoWeek(ms(now));
+  const vs = await stats(tx, userId, v.id);
+  const weeks = vs.weeks.includes(week) ? vs.weeks : [...vs.weeks, week].slice(-60);
+  let streakPaid = vs.streakPaid;
+  const awards: Award[] = v.earning.checkIn > 0 ? [{ reason: "Checked in at the table", studs: v.earning.checkIn }] : [];
+  const { streak } = streakOf(weeks, week);
+  for (const [m, bonus] of [
+    [4, STUDS.streak4],
+    [8, STUDS.streak8],
+  ] as const) {
+    const paid = streakPaid[m];
+    if (streak >= m && (!paid || weekIndex(week) - weekIndex(paid) >= m)) {
+      awards.push({ reason: `${m}-week streak`, studs: bonus });
+      streakPaid = { ...streakPaid, [m]: week };
+    }
+  }
+  await tx
+    .insert(playerVenues)
+    .values({ playerId: userId, venueId: v.id, visits: 1, weeks, streakPaid })
+    .onConflictDoUpdate({
+      target: [playerVenues.playerId, playerVenues.venueId],
+      set: { visits: sql`${playerVenues.visits} + 1`, weeks, streakPaid },
+    });
+  await credit(tx, userId, v.id, awards);
+  return awards;
+}
+
+const OLD_CARD = "This QR code is old or was typed in. Scan the card on your table to earn studs.";
+
+/**
+  Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit.
+  Real cafes need the table's QR key, and, when the cafe set its map pin, the phone's position.
+  With no position the answer asks for one; with skipLocation the visit starts unverified (play, no studs).
+*/
+export async function checkIn(db: DB, userId: string, input: CheckInInput, now = new Date()): Promise<CheckInResponse> {
   const out = await db.transaction(async (tx) => {
     await lockPlayer(tx, userId);
-    const t = await findTable(tx, code);
+    const t = await findTable(tx, input.code);
     if (!t) return { ok: false as const, reason: "We can't find that table." };
-    const cur = await activeVisit(tx, userId, now);
-    if (cur && cur.venueId === t.venue.id) {
-      if (cur.tableCode !== t.code) await tx.update(visits).set({ tableCode: t.code }).where(eq(visits.id, cur.id));
-      return { ok: true as const, fresh: false, awards: [] as Award[], venueId: t.venue.id, table: t.code };
-    }
-    // a scan at another cafe ends the visit here
-    if (cur) await tx.update(visits).set({ expiresAt: now }).where(eq(visits.id, cur.id));
-    const week = isoWeek(ms(now));
-    const vs = await stats(tx, userId, t.venue.id);
-    const weeks = vs.weeks.includes(week) ? vs.weeks : [...vs.weeks, week].slice(-60);
-    let streakPaid = vs.streakPaid;
-    const awards: Award[] = t.venue.earning.checkIn > 0 ? [{ reason: "Checked in at the table", studs: t.venue.earning.checkIn }] : [];
-    const { streak } = streakOf(weeks, week);
-    for (const [m, bonus] of [
-      [4, STUDS.streak4],
-      [8, STUDS.streak8],
-    ] as const) {
-      const paid = streakPaid[m];
-      if (streak >= m && (!paid || weekIndex(week) - weekIndex(paid) >= m)) {
-        awards.push({ reason: `${m}-week streak`, studs: bonus });
-        streakPaid = { ...streakPaid, [m]: week };
+    const v = t.venue;
+    if (!v.demo && !keyMatches(v.tableSecret, t.code, input.key)) return { ok: false as const, reason: OLD_CARD, need: "card" as const };
+
+    // where the guest is, if this cafe checks
+    let verified = true;
+    let distance: number | null = null;
+    if (!v.demo && v.lat !== null && v.lng !== null) {
+      const pos = positionOf(input.position);
+      if (pos) {
+        const w = withinCafe({ lat: v.lat, lng: v.lng, radiusM: v.radiusM }, pos);
+        verified = w.ok;
+        distance = w.distance;
+      } else if (input.skipLocation) {
+        verified = false;
+      } else {
+        return { ok: false as const, reason: "Share your location so we know you're at the cafe.", need: "location" as const, venueName: v.name };
       }
     }
-    await tx
-      .insert(playerVenues)
-      .values({ playerId: userId, venueId: t.venue.id, visits: 1, weeks, streakPaid })
-      .onConflictDoUpdate({
-        target: [playerVenues.playerId, playerVenues.venueId],
-        set: { visits: sql`${playerVenues.visits} + 1`, weeks, streakPaid },
-      });
+
+    const cur = await activeVisit(tx, userId, now);
+    if (cur && cur.venueId === v.id) {
+      const set: Partial<typeof visits.$inferInsert> = {};
+      if (cur.tableCode !== t.code) set.tableCode = t.code;
+      let awards: Award[] = [];
+      if (!cur.verified && verified) {
+        set.verified = true;
+        awards = await startEarning(tx, userId, v, now);
+      }
+      if (Object.keys(set).length) await tx.update(visits).set(set).where(eq(visits.id, cur.id));
+      return { ok: true as const, fresh: awards.length > 0, awards, venueId: v.id, table: t.code, verified: cur.verified || verified, distance };
+    }
+    // a scan at another cafe ends the visit there
+    if (cur) await tx.update(visits).set({ expiresAt: now }).where(eq(visits.id, cur.id));
     await tx.insert(visits).values({
       id: newId("vi"),
       playerId: userId,
-      venueId: t.venue.id,
+      venueId: v.id,
       tableCode: t.code,
       startedAt: now,
       expiresAt: new Date(ms(now) + VISIT_MS),
+      verified,
     });
-    await credit(tx, userId, t.venue.id, awards);
-    return { ok: true as const, fresh: true, awards, venueId: t.venue.id, table: t.code };
+    const awards = verified ? await startEarning(tx, userId, v, now) : [];
+    return { ok: true as const, fresh: true, awards, venueId: v.id, table: t.code, verified, distance };
   });
   if (!out.ok) return out;
   return { ...out, state: await loadState(db, userId, now) };
@@ -205,7 +256,8 @@ export async function recordRun(db: DB, userId: string, raw: RunInput, now = new
     const isBest = !o.noBest && o.score > 0 && (prevBest === null || o.score > prevBest);
     const visit = await activeVisit(tx, userId, now);
     let awards: Award[] = [];
-    if (visit) {
+    // an unverified visit (no location yet) plays but doesn't pay
+    if (visit?.verified) {
       const [v] = await tx.select().from(venues).where(eq(venues.id, visit.venueId));
       // a game the cafe switched off still plays, it just doesn't pay
       if (v && !v.gamesOff.includes(game.id)) {
@@ -238,7 +290,7 @@ export async function recordRun(db: DB, userId: string, raw: RunInput, now = new
       studs: awards.reduce((a, b) => a + b.studs, 0),
       best: isBest,
     });
-    return { awards, isBest, prevBest, practice: !visit };
+    return { awards, isBest, prevBest, practice: !visit?.verified };
   });
   return { ...out, state: await loadState(db, userId, now) };
 }
@@ -261,6 +313,11 @@ export async function redeem(db: DB, userId: string, venueId: string, rewardId: 
       .from(rewards)
       .where(and(eq(rewards.venueId, venueId), eq(rewards.id, rewardId), eq(rewards.active, true)));
     if (!v || !reward) return { ok: false as const, reason: "That reward isn't on the menu." };
+    // one person, one account: a guest made by a table scan signs in before taking a treat
+    if (!v.demo) {
+      const [u] = await tx.select({ isAnonymous: user.isAnonymous }).from(user).where(eq(user.id, userId));
+      if (!u || u.isAnonymous) return { ok: false as const, reason: "Sign in to swap your studs, so they stay yours.", need: "signin" as const };
+    }
     const [open] = await tx
       .select({ id: redemptions.id })
       .from(redemptions)

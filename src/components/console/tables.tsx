@@ -1,10 +1,12 @@
 "use client";
 
-import { Printer } from "lucide-react";
-import { useState } from "react";
+import { Printer, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { TableQr } from "@/components/landing/table-qr";
 import { Mark } from "@/components/logo";
+import { serverMode } from "@/lib/backend";
+import { loadPresence, rotateKeys, usePresence } from "@/lib/console-presence";
 import { site } from "@/lib/site";
 import {
   LIMITS,
@@ -25,6 +27,16 @@ export function ConsoleTables() {
   const cfg = useVenueConfig();
   const { prefix } = useConsoleVenue();
   const saved = useFlash();
+  const presence = usePresence();
+  const keyFor = (code: string) => presence?.keys[code] ?? null;
+  const missing = serverMode && presence && !presence.demo && Array.from({ length: cfg.tables }, (_, i) => codeFor(prefix, i + 1)).some((c) => !keyFor(c));
+
+  // a table added just now has no key until the save lands; ask again shortly
+  useEffect(() => {
+    if (!missing) return;
+    const t = setTimeout(() => void loadPresence(true), 900);
+    return () => clearTimeout(t);
+  }, [missing, cfg.tables, presence]);
 
   return (
     <>
@@ -50,10 +62,30 @@ export function ConsoleTables() {
         <TablesForm key={cfg.tables} savedTables={cfg.tables} saved={saved} />
       </Panel>
 
+      {serverMode && presence && !presence.demo && (
+        <Panel
+          title="QR codes"
+          body="Each card carries a secret key, so a typed-in or guessed table code earns nothing. If a card's photo gets passed around, make new codes and reprint: the old cards stop paying straight away."
+          className="tf-no-print mt-4"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <RotateButton />
+            {!presence.location && (
+              <p className="text-sm text-muted-foreground">
+                Set your cafe&apos;s location in Settings too, so only guests inside the cafe earn studs.
+              </p>
+            )}
+          </div>
+        </Panel>
+      )}
+
       <div className="tf-print-grid mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: cfg.tables }, (_, i) => {
           const code = codeFor(prefix, i + 1);
-          const url = `${PLAY_ORIGIN}/t/${code}`;
+          const k = keyFor(code);
+          const path = k ? `/t/${code}?k=${k}` : `/t/${code}`;
+          const url = `${PLAY_ORIGIN}${path}`;
+          const waiting = serverMode && !presence?.demo && !k;
           return (
             <article
               key={code}
@@ -63,7 +95,11 @@ export function ConsoleTables() {
                 <Mark className="size-6" />
                 <span className="text-sm font-semibold">{cfg.name}</span>
               </div>
-              <TableQr value={url} size={148} label={`QR code for table ${String(i + 1).padStart(2, "0")}`} />
+              {waiting ? (
+                <div className="size-[148px] animate-pulse rounded-[8px] bg-sunken" aria-label="Loading QR code" />
+              ) : (
+                <TableQr value={url} size={148} label={`QR code for table ${String(i + 1).padStart(2, "0")}`} />
+              )}
               <div>
                 <p className="font-[family-name:var(--font-heading)] text-2xl leading-none">
                   Table {String(i + 1).padStart(2, "0")}
@@ -73,7 +109,7 @@ export function ConsoleTables() {
                 </p>
               </div>
               <a
-                href={`/t/${code}`}
+                href={path}
                 className="tf-no-print font-mono text-xs text-muted-foreground underline-offset-4 hover:underline"
               >
                 {code}
@@ -125,5 +161,35 @@ function TablesForm({
       </button>
       <SavedNote show={saved.on} />
     </form>
+  );
+}
+
+function RotateButton() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="tf-btn tf-btn--ghost tf-btn--sm"
+        disabled={busy}
+        onClick={async () => {
+          if (!window.confirm("Make new QR codes for every table? The cards on your tables now will stop paying studs until you print and put out the new ones.")) return;
+          setBusy(true);
+          setMsg(null);
+          try {
+            await rotateKeys();
+            setMsg("New codes are ready. Print the cards and swap them on every table.");
+          } catch (e) {
+            setMsg(e instanceof Error ? e.message : "Couldn't make new codes. Try again.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <RefreshCw className="size-4" /> {busy ? "Making new codes…" : "Make new QR codes"}
+      </button>
+      {msg && <p className="text-sm">{msg}</p>}
+    </>
   );
 }

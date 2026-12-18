@@ -110,6 +110,17 @@ function VisitCard({ p, now }: { p: PlayerState; now: number }) {
           {next ? ` · ${next.visits - (stats?.visits ?? 0)} more ${next.visits - (stats?.visits ?? 0) === 1 ? "visit" : "visits"} to ${next.name}` : ""}
         </p>
       </div>
+      {visit.verified === false ? (
+        <div className="flex flex-col gap-2 rounded-[8px] bg-tint-coral p-3">
+          <p className="text-sm leading-5">
+            Games here don&apos;t pay studs yet, because we couldn&apos;t check you&apos;re at the cafe. Turn on location and scan your table again.
+          </p>
+          <Link href={`/t/${visit.table}`} className="tf-btn tf-btn--sm self-start">
+            Check my location
+          </Link>
+        </div>
+      ) : (
+        <>
       <Progress value={visit.playEarned} max={Math.max(1, cap)} />
       <p className="text-sm text-muted-foreground">
         {left > 0 ? (
@@ -120,6 +131,8 @@ function VisitCard({ p, now }: { p: PlayerState; now: number }) {
           "You've earned every stud from games this visit. Personal bests still pay."
         )}
       </p>
+        </>
+      )}
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { DEFAULT_CONFIG, sanitize, type Reward, type Venue, type VenueConfig } from "@/lib/play/venue-model";
 
 import type { Tx } from "../db";
+import { newTableSecret } from "./presence";
 import { rewards, venues } from "../db/schema";
 
 /*
@@ -158,6 +159,7 @@ export async function createVenue(db: Tx, o: { name: string; area: string }) {
     gamesOff: [],
     earning: d.earning,
     dailyTreatCap: d.dailyTreatCap,
+    tableSecret: newTableSecret(),
   });
   await saveConfig(db, id, { ...d, name, area });
   return (await getVenue(db, id))!;

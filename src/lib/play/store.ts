@@ -147,7 +147,12 @@ function credit(s: PlayerState, venueId: string, entries: Award[], at: number): 
   };
 }
 
-export type CheckIn = { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string } | { ok: false; reason?: string };
+/** verified false: the visit started but pays no studs until the location check passes. */
+export type CheckIn =
+  | { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string; verified?: boolean; distance?: number | null }
+  | { ok: false; reason?: string; need?: "card" | "location"; venueName?: string };
+
+export type CheckInOptions = { key?: string | null; position?: { lat: number; lng: number; acc: number } | null; skipLocation?: boolean };
 
 /** Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit. */
 function demo_checkIn(code: string, now: number): CheckIn {
@@ -240,7 +245,7 @@ function code4() {
   return String(1000 + (b[0] % 9000));
 }
 
-export type RedeemResult = { ok: true; redemption: Redemption } | { ok: false; reason: string };
+export type RedeemResult = { ok: true; redemption: Redemption } | { ok: false; reason: string; need?: "signin" };
 
 /** Swap studs for a reward: holds the studs and shows a 4-digit code for 10 minutes. */
 function demo_redeem(venueId: string, rewardId: string, now: number): RedeemResult {
@@ -390,13 +395,14 @@ function remoteSnapshot(): PlayerState | null {
 const reasonOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
 /** Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit. */
-export async function checkIn(code: string, now: number): Promise<CheckIn> {
+export async function checkIn(code: string, now: number, opts: CheckInOptions = {}): Promise<CheckIn> {
   if (!serverMode) return demo_checkIn(code, now);
   try {
-    const r = await call(() => api<CheckInResponse>("/api/play/check-in", { body: { code } }));
-    if (!r.ok) return { ok: false, reason: r.reason };
+    const body = { code, k: opts.key ?? undefined, position: opts.position ?? undefined, skipLocation: opts.skipLocation === true };
+    const r = await call(() => api<CheckInResponse>("/api/play/check-in", { body }));
+    if (!r.ok) return { ok: false, reason: r.reason, need: r.need, venueName: r.venueName };
     applyServer(r.state);
-    return { ok: true, fresh: r.fresh, awards: r.awards, venueId: r.venueId, table: r.table };
+    return { ok: true, fresh: r.fresh, awards: r.awards, venueId: r.venueId, table: r.table, verified: r.verified, distance: r.distance };
   } catch (e) {
     return { ok: false, reason: reasonOf(e) };
   }

@@ -168,7 +168,8 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set(v: boolean
   );
 }
 
-function GoogleButton() {
+/** Sign in with Google; guest studs move to the Google account. */
+export function GoogleButton() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("signin") === "failed");

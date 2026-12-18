@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gt, gte, sql } from "drizzle-orm";
 
 import type { DB, Tx } from "../db";
 import { redemptions, runs, venueMembers, venues, visits } from "../db/schema";
+import { newTableSecret, tableKey } from "./presence";
 import { createVenue, getVenue } from "./venues";
 
 /*
@@ -118,4 +119,46 @@ export async function overview(db: Tx, venueId: string, now = new Date()): Promi
 export async function venueSummary(db: Tx, venueId: string) {
   const [v] = await db.select({ id: venues.id, name: venues.name, prefix: venues.prefix }).from(venues).where(eq(venues.id, venueId));
   return v ?? null;
+}
+
+/** Table QR keys and the cafe's map pin, for Tables & QR and Settings. */
+export async function presenceOf(db: Tx, venueId: string) {
+  const [v] = await db.select().from(venues).where(eq(venues.id, venueId));
+  if (!v) return null;
+  const keys: Record<string, string> = {};
+  for (let n = 1; n <= v.tables; n++) {
+    const code = `${v.prefix}${String(n).padStart(2, "0")}`;
+    keys[code] = tableKey(v.tableSecret, code);
+  }
+  return {
+    keys,
+    demo: v.demo,
+    location: v.lat !== null && v.lng !== null ? { lat: v.lat, lng: v.lng, radiusM: v.radiusM } : null,
+  };
+}
+
+export const RADIUS = { min: 50, max: 1000, def: 150 };
+
+/** Save or clear the cafe's map pin. Returns null when the input isn't a real place. */
+export async function setLocation(db: Tx, venueId: string, input: { lat?: unknown; lng?: unknown; radiusM?: unknown; clear?: unknown }) {
+  if (input.clear === true) {
+    await db.update(venues).set({ lat: null, lng: null }).where(eq(venues.id, venueId));
+    return presenceOf(db, venueId);
+  }
+  const lat = Number(input.lat);
+  const lng = Number(input.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  const r = Number(input.radiusM);
+  const radiusM = Number.isFinite(r) ? Math.round(Math.min(RADIUS.max, Math.max(RADIUS.min, r))) : RADIUS.def;
+  await db
+    .update(venues)
+    .set({ lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, radiusM })
+    .where(eq(venues.id, venueId));
+  return presenceOf(db, venueId);
+}
+
+/** A new table secret: every printed card stops paying until the new ones are put out. */
+export async function rotateTableSecret(db: Tx, venueId: string) {
+  await db.update(venues).set({ tableSecret: newTableSecret() }).where(eq(venues.id, venueId));
+  return presenceOf(db, venueId);
 }
