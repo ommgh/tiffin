@@ -479,6 +479,16 @@ export async function endVisit() {
   await post("/api/play/leave");
 }
 
+/**
+  Keep a guest's studs on any phone: sign in with Google. If the Google account is new it takes
+  over this guest's studs; if it already has studs, the two are added together (server mergeGuest).
+*/
+export async function signInWithGoogle(): Promise<string | null> {
+  const back = window.location.pathname;
+  const r = await authClient.signIn.social({ provider: "google", callbackURL: back, errorCallbackURL: `${back}?signin=failed` });
+  return r.error ? (r.error.message ?? "Couldn't start Google sign-in.") : null;
+}
+
 /** Start over: on the server this signs out and starts a fresh guest. */
 export async function resetAll() {
   if (!serverMode) return demo_resetAll();

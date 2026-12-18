@@ -7,5 +7,5 @@ export const site = {
   url: "https://playtiffin.com",
   contactEmail: "hello@playtiffin.com",
   // The demo table the landing page QR opens. Points at the live preview until the domain is registered.
-  demoTableUrl: "https://tiffin-weld.vercel.app/t/CK07",
+  demoTableUrl: "https://playtiffin.vercel.app/t/CK07",
 };

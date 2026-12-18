@@ -7,6 +7,7 @@ import { anonymous } from "better-auth/plugins";
 
 import { getDb, schema } from "./db";
 import { mergeGuest } from "./core/players";
+import { googleEnabled } from "./flags";
 
 /*
   Sign-in for everyone, with Better Auth on our own Postgres (no paid auth service).
@@ -26,8 +27,6 @@ function origins(): string[] {
   out.add("http://localhost:3000");
   return [...out];
 }
-
-export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 function make() {
   const db = getDb();

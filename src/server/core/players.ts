@@ -6,6 +6,7 @@ import { awardsForRun, isoWeek, REDEEM_MS, streakOf, STUDS, VISIT_MS, weekIndex,
 
 import type { DB, Tx } from "../db";
 import { bests, ledger, playerVenues, redemptions, rewards, runs, user, venues, visits } from "../db/schema";
+import { googleEnabled } from "../flags";
 import { code4, newId } from "./crypto";
 import { findTable, getVenues } from "./venues";
 
@@ -85,7 +86,7 @@ export async function loadState(db: Tx, userId: string, now = new Date()): Promi
   return {
     guestId: u.id,
     name: u.isAnonymous && u.name === "Anonymous" ? "" : u.name,
-    account: { isGuest: u.isAnonymous, email: u.isAnonymous ? null : u.email },
+    account: { isGuest: u.isAnonymous, email: u.isAnonymous ? null : u.email, google: googleEnabled },
     venues: Object.fromEntries(pv.map((p) => [p.venueId, { studs: p.studs, visits: p.visits, weeks: p.weeks, streakPaid: p.streakPaid }])),
     visit: visit
       ? {

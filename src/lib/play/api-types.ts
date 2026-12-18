@@ -47,7 +47,8 @@ export type ServerPlayerState = {
   ledger: LedgerEntry[];
   redemptions: Redemption[];
   venueInfo: Record<string, VenueInfo>;
-  account: { isGuest: boolean; email: string | null };
+  /** google: whether "Sign in with Google" is switched on for this site */
+  account: { isGuest: boolean; email: string | null; google: boolean };
 };
 
 export type CheckInResponse =
