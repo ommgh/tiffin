@@ -147,15 +147,15 @@ export function useVenueConfig(): VenueConfig {
 
 
 /* Which cafe the console is running: the demo cafe on the device, or the signed-in cafe. */
-type ConsoleVenue = { id: string; prefix: string };
-let consoleVenue: ConsoleVenue = { id: DEMO_VENUE.id, prefix: DEMO_VENUE.prefix };
+type ConsoleVenue = { id: string; prefix: string; ready: boolean };
+let consoleVenue: ConsoleVenue = { id: DEMO_VENUE.id, prefix: DEMO_VENUE.prefix, ready: !serverMode };
 
-export function setConsoleVenue(v: ConsoleVenue) {
-  consoleVenue = { id: v.id, prefix: v.prefix };
+export function setConsoleVenue(v: { id: string; prefix: string }) {
+  consoleVenue = { id: v.id, prefix: v.prefix, ready: true };
   emit();
 }
 
-const demoConsoleVenue: ConsoleVenue = { id: DEMO_VENUE.id, prefix: DEMO_VENUE.prefix };
+const demoConsoleVenue: ConsoleVenue = { id: DEMO_VENUE.id, prefix: DEMO_VENUE.prefix, ready: !serverMode };
 
 export function useConsoleVenue(): ConsoleVenue {
   return useSyncExternalStore(

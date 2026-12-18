@@ -17,7 +17,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { authClient } from "@/lib/auth-client";
 import { serverMode } from "@/lib/backend";
-import { useVenueConfig, useVenueSaveError } from "@/lib/play/venue-config";
+import { useConsoleVenue, useVenueConfig, useVenueSaveError } from "@/lib/play/venue-config";
 import { cn } from "@/lib/utils";
 
 import { ConsoleGate } from "./gate";
@@ -43,6 +43,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const cfg = useVenueConfig();
   const saveError = useVenueSaveError();
+  const { ready } = useConsoleVenue();
   const active = (href: string) =>
     href === "/console" ? path === href : path.startsWith(href);
 
@@ -64,7 +65,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             <p className="hidden text-xs text-muted-foreground md:block">
               Your cafe
             </p>
-            <p className="truncate text-sm font-semibold">{cfg.name}</p>
+            <p className="truncate text-sm font-semibold">{ready ? cfg.name : "\u00a0"}</p>
           </div>
         </div>
         <nav

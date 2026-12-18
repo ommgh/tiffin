@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { authClient } from "@/lib/auth-client";
 import { serverMode } from "@/lib/backend";
 
 import {
@@ -15,6 +17,7 @@ import { PageHead, Panel, SavedNote, useFlash } from "./shell";
 
 export function ConsoleSettings() {
   const cfg = useVenueConfig();
+  const router = useRouter();
   const saved = useFlash();
 
   return (
@@ -55,6 +58,21 @@ export function ConsoleSettings() {
             Reset to defaults
           </button>
         </Panel>
+
+        {serverMode && (
+          <Panel title="Account" body="Sign out of the console on this device.">
+            <button
+              type="button"
+              className="tf-btn tf-btn--ghost tf-btn--sm"
+              onClick={async () => {
+                await authClient.signOut();
+                router.replace("/console/login");
+              }}
+            >
+              Sign out
+            </button>
+          </Panel>
+        )}
       </div>
     </>
   );
