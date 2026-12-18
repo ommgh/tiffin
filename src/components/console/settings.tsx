@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
+import { serverMode } from "@/lib/backend";
+
 import {
-  DEMO_VENUE,
   resetVenueConfig,
   saveVenueConfig,
+  useConsoleVenue,
   useVenueConfig,
 } from "@/lib/play/venue-config";
 
@@ -32,7 +34,11 @@ export function ConsoleSettings() {
 
         <Panel
           title="Start over"
-          body="Put games, studs, rewards and tables back to the demo defaults on this device."
+          body={
+            serverMode
+              ? "Put games, studs, rewards and tables back to Tiffin's defaults. Your cafe's name stays."
+              : "Put games, studs, rewards and tables back to the demo defaults on this device."
+          }
         >
           <button
             type="button"
@@ -40,7 +46,7 @@ export function ConsoleSettings() {
             onClick={() => {
               if (
                 window.confirm(
-                  "Put every console setting back to the demo defaults?",
+                  serverMode ? "Put every console setting back to the defaults?" : "Put every console setting back to the demo defaults?",
                 )
               )
                 resetVenueConfig();
@@ -65,6 +71,7 @@ function DetailsForm({
 }) {
   const [name, setName] = useState(savedName);
   const [area, setArea] = useState(savedArea);
+  const { prefix } = useConsoleVenue();
   const valid = name.trim().length > 0;
   const dirty = name.trim() !== savedName || area.trim() !== savedArea;
   return (
@@ -100,7 +107,7 @@ function DetailsForm({
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Table code prefix</span>
           <p className="flex h-11 items-center rounded-[4px] bg-sunken px-3 font-mono text-muted-foreground">
-            {DEMO_VENUE.prefix}
+            {prefix}
           </p>
           <span className="text-xs text-muted-foreground">
             Set when your cafe joins, so printed QR cards keep working.

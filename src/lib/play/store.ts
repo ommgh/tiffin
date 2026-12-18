@@ -2,43 +2,23 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { authClient } from "@/lib/auth-client";
+import { api, ApiError, serverMode } from "@/lib/backend";
+
+import type { CheckInResponse, LedgerEntry, Redemption, RedeemResponse, RunResponse, ServerPlayerState, VenueInfo, VenueStats, Visit, RunRecord } from "./api-types";
 import { awardsForRun, isoWeek, REDEEM_MS, streakOf, STUDS, VISIT_MS, weekIndex, type Award } from "./economy";
-import { loadVenueConfig } from "./venue-config";
-import { findTable, venueById } from "./venues";
+import { loadVenueConfig, setRemoteVenueConfig } from "./venue-config";
+import { findTable, setRemoteVenues, venueById } from "./venues";
 
 /*
-  Guest player state, kept on the phone (localStorage) until sign-up and the API exist.
-  Everything a server would own goes through these actions, so moving to the API later
-  means replacing this file, not the screens.
+  The player's state. Two modes (see lib/backend.ts):
+  - demo: kept on the phone (localStorage), with the rules run here.
+  - server: kept in Postgres behind /api/play/*. The phone signs in as a guest on first use and
+    every action goes to the server, which runs the same rules and sends back the new state.
+  Screens use the same hooks and actions either way; actions return promises in both modes.
 */
 
-export type LedgerEntry = { at: number; venueId: string; studs: number; reason: string };
-export type Visit = { id: string; venueId: string; table: string; startedAt: number; expiresAt: number; playEarned: number; bestsPaid: string[] };
-export type RunRecord = {
-  id: string;
-  game: string;
-  at: number;
-  score: number;
-  seed: number;
-  ticks: number;
-  inputs: number;
-  venueId: string | null;
-  studs: number;
-  best: boolean;
-};
-export type Redemption = {
-  id: string;
-  venueId: string;
-  rewardId: string;
-  name: string;
-  cost: number;
-  code: string;
-  createdAt: number;
-  expiresAt: number;
-  status: "active" | "used" | "expired";
-};
-export type VenueStats = { studs: number; visits: number; weeks: string[]; streakPaid: Record<string, string> };
-
+export type { LedgerEntry, Redemption, RunRecord, Visit, VenueStats } from "./api-types";
 export type PlayerState = {
   v: 1;
   guestId: string;
@@ -50,6 +30,10 @@ export type PlayerState = {
   ledger: LedgerEntry[];
   redemptions: Redemption[];
   settings: { sound: boolean; reducedMotion: boolean };
+  /** server mode only: the venues this player has studs at, with their menus and rules */
+  venueInfo?: Record<string, VenueInfo>;
+  /** server mode only */
+  account?: ServerPlayerState["account"];
 };
 
 const KEY = "tiffin.player.v1";
@@ -128,7 +112,7 @@ function subscribe(fn: () => void) {
 
 /** The player state, or null on the server and before hydration. */
 export function usePlayer(): PlayerState | null {
-  return useSyncExternalStore(subscribe, load, () => null);
+  return useSyncExternalStore(serverMode ? subscribeRemote : subscribe, serverMode ? remoteSnapshot : load, () => null);
 }
 
 /** The current time, updated every `ms`. Null until mounted, so renders stay deterministic. */
@@ -163,10 +147,10 @@ function credit(s: PlayerState, venueId: string, entries: Award[], at: number): 
   };
 }
 
-export type CheckIn = { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string } | { ok: false };
+export type CheckIn = { ok: true; fresh: boolean; awards: Award[]; venueId: string; table: string } | { ok: false; reason?: string };
 
 /** Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit. */
-export function checkIn(code: string, now: number): CheckIn {
+function demo_checkIn(code: string, now: number): CheckIn {
   const t = findTable(code);
   if (!t) return { ok: false };
   let s = load();
@@ -202,10 +186,10 @@ export function checkIn(code: string, now: number): CheckIn {
   return { ok: true, fresh: true, awards, venueId: t.venue.id, table: t.code };
 }
 
-export type RunOutcome = { awards: Award[]; isBest: boolean; prevBest: number | null; practice: boolean };
+export type RunOutcome = { awards: Award[]; isBest: boolean; prevBest: number | null; practice: boolean; error?: string };
 
 /** Record a finished run and pay its studs if a visit is running. */
-export function recordRun(o: {
+function demo_recordRun(o: {
   game: string;
   score: number;
   won?: boolean | null;
@@ -259,7 +243,7 @@ function code4() {
 export type RedeemResult = { ok: true; redemption: Redemption } | { ok: false; reason: string };
 
 /** Swap studs for a reward: holds the studs and shows a 4-digit code for 10 minutes. */
-export function redeem(venueId: string, rewardId: string, now: number): RedeemResult {
+function demo_redeem(venueId: string, rewardId: string, now: number): RedeemResult {
   let s = expireRedemptions(load(), now);
   const venue = venueById(venueId);
   const reward = venue?.rewards.find((r) => r.id === rewardId);
@@ -286,7 +270,7 @@ export function redeem(venueId: string, rewardId: string, now: number): RedeemRe
 }
 
 /** Staff confirm the code at the counter (in the console later; a demo button for now). */
-export function confirmRedemption(id: string) {
+function demo_confirmRedemption(id: string) {
   const s = load();
   set({ ...s, redemptions: s.redemptions.map((r) => (r.id === id && r.status === "active" ? { ...r, status: "used" } : r)) });
 }
@@ -303,13 +287,13 @@ function expireRedemptions(s: PlayerState, now: number): PlayerState {
   return next;
 }
 
-export function tidy(now: number) {
+function demo_tidy(now: number) {
   const s = load();
   const next = expireRedemptions(s, now);
   if (next !== s) set(next);
 }
 
-export function cancelRedemption(id: string, now: number) {
+function demo_cancelRedemption(id: string, now: number) {
   const s = load();
   const r = s.redemptions.find((x) => x.id === id && x.status === "active");
   if (!r) return;
@@ -318,21 +302,187 @@ export function cancelRedemption(id: string, now: number) {
   set(next);
 }
 
-export function setName(name: string) {
+function demo_setName(name: string) {
   set({ ...load(), name: name.trim().slice(0, 24) });
 }
 
-export function setSetting<K extends keyof PlayerState["settings"]>(k: K, v: PlayerState["settings"][K]) {
+function demo_setSetting<K extends keyof PlayerState["settings"]>(k: K, v: PlayerState["settings"][K]) {
   const s = load();
   set({ ...s, settings: { ...s.settings, [k]: v } });
 }
 
 /** Leave the current visit (for testing on one phone). */
-export function endVisit() {
+function demo_endVisit() {
   const s = load();
   set({ ...s, visit: null });
 }
 
-export function resetAll() {
+function demo_resetAll() {
   set(fresh());
+}
+
+/* ---------- server mode ---------- */
+
+const SETTINGS_KEY = "tiffin.settings.v1";
+let remote: PlayerState | null = null;
+let fetching: Promise<void> | null = null;
+
+function deviceSettings(): PlayerState["settings"] {
+  const d = fresh().settings;
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    return raw ? { ...d, ...(JSON.parse(raw) as Partial<PlayerState["settings"]>) } : d;
+  } catch {
+    return d;
+  }
+}
+
+function applyServer(st: ServerPlayerState) {
+  remote = { v: 1, ...st, settings: deviceSettings() };
+  setRemoteVenues(st.venueInfo);
+  setRemoteVenueConfig(st.visit ? (st.venueInfo[st.visit.venueId] ?? null) : null);
+  listeners.forEach((l) => l());
+}
+
+/** Call the API; with no session yet, sign in as a guest first and try once more. */
+async function call<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      const r = await authClient.signIn.anonymous();
+      if (r.error) throw new ApiError(401, r.error.message ?? "Couldn't start a guest session.");
+      return fn();
+    }
+    throw e;
+  }
+}
+
+/** Load the player's state from the server. */
+export function refresh(): Promise<void> {
+  if (!serverMode) return Promise.resolve();
+  fetching ??= call(() => api<ServerPlayerState>("/api/play/state"))
+    .then(applyServer)
+    .catch((e) => console.error(e))
+    .finally(() => {
+      fetching = null;
+    });
+  return fetching;
+}
+
+function subscribeRemote(fn: () => void) {
+  listeners.add(fn);
+  if (!remote) void refresh();
+  const onFocus = () => {
+    if (document.visibilityState === "visible") void refresh();
+  };
+  document.addEventListener("visibilitychange", onFocus);
+  return () => {
+    listeners.delete(fn);
+    document.removeEventListener("visibilitychange", onFocus);
+  };
+}
+
+function remoteSnapshot(): PlayerState | null {
+  return remote;
+}
+
+const reasonOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+/** Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit. */
+export async function checkIn(code: string, now: number): Promise<CheckIn> {
+  if (!serverMode) return demo_checkIn(code, now);
+  try {
+    const r = await call(() => api<CheckInResponse>("/api/play/check-in", { body: { code } }));
+    if (!r.ok) return { ok: false, reason: r.reason };
+    applyServer(r.state);
+    return { ok: true, fresh: r.fresh, awards: r.awards, venueId: r.venueId, table: r.table };
+  } catch (e) {
+    return { ok: false, reason: reasonOf(e) };
+  }
+}
+
+/** Record a finished run and pay its studs if a visit is running. */
+export async function recordRun(o: Parameters<typeof demo_recordRun>[0]): Promise<RunOutcome> {
+  if (!serverMode) return demo_recordRun(o);
+  try {
+    const { now: _now, ...run } = o;
+    void _now;
+    const r = await call(() => api<RunResponse>("/api/play/run", { body: run }));
+    applyServer(r.state);
+    return { awards: r.awards, isBest: r.isBest, prevBest: r.prevBest, practice: r.practice };
+  } catch (e) {
+    return { awards: [], isBest: false, prevBest: null, practice: true, error: `Your score didn't save: ${reasonOf(e)}` };
+  }
+}
+
+/** Swap studs for a reward: holds the studs and shows a 4-digit code for 10 minutes. */
+export async function redeem(venueId: string, rewardId: string, now: number): Promise<RedeemResult> {
+  if (!serverMode) return demo_redeem(venueId, rewardId, now);
+  try {
+    const r = await call(() => api<RedeemResponse>("/api/play/redeem", { body: { venueId, rewardId } }));
+    if (!r.ok) return r;
+    applyServer(r.state);
+    return { ok: true, redemption: r.redemption };
+  } catch (e) {
+    return { ok: false, reason: reasonOf(e) };
+  }
+}
+
+async function post(path: string, body?: unknown) {
+  try {
+    applyServer(await call(() => api<ServerPlayerState>(path, { body: body ?? {} })));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/** The demo cafe's stand-in for staff: real cafes confirm codes in their console. */
+export async function confirmRedemption(id: string) {
+  if (!serverMode) return demo_confirmRedemption(id);
+  await post("/api/play/confirm-demo", { id });
+}
+
+export async function cancelRedemption(id: string, now: number) {
+  if (!serverMode) return demo_cancelRedemption(id, now);
+  await post("/api/play/cancel", { id });
+}
+
+/** Expire codes nobody confirmed in time (the server does this on its own; we just reload). */
+export function tidy(now: number) {
+  if (!serverMode) return demo_tidy(now);
+  if (remote?.redemptions.some((r) => r.status === "active" && r.expiresAt <= now)) void refresh();
+}
+
+export async function setName(name: string) {
+  if (!serverMode) return demo_setName(name);
+  await post("/api/play/name", { name });
+}
+
+export function setSetting<K extends keyof PlayerState["settings"]>(k: K, v: PlayerState["settings"][K]) {
+  if (!serverMode) return demo_setSetting(k, v);
+  const next = { ...deviceSettings(), [k]: v };
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+  if (remote) {
+    remote = { ...remote, settings: next };
+    listeners.forEach((l) => l());
+  }
+}
+
+/** Leave the current visit (for testing on one phone). */
+export async function endVisit() {
+  if (!serverMode) return demo_endVisit();
+  await post("/api/play/leave");
+}
+
+/** Start over: on the server this signs out and starts a fresh guest. */
+export async function resetAll() {
+  if (!serverMode) return demo_resetAll();
+  await authClient.signOut();
+  remote = null;
+  await refresh();
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BrickScene } from "@/components/bricks/brick-scene";
 import { getSound } from "@/games/core/sound";
 import { cancelRedemption, confirmRedemption, activeVisit, redeem, tidy, useNow, usePlayer, type Redemption } from "@/lib/play/store";
+import { serverMode } from "@/lib/backend";
 import { DEMO_VENUE, venueById, type Reward } from "@/lib/play/venues";
 
 import { BackLink, Eyebrow, formatClock, Progress, Skeleton, Studs } from "./ui";
@@ -35,8 +36,8 @@ export function Rewards() {
   const open = p.redemptions.find((r) => r.status === "active" && r.venueId === venue.id && r.expiresAt > now);
   const history = p.ledger.filter((l) => l.venueId === venue.id).slice(0, 8);
 
-  const onRedeem = (r: Reward) => {
-    const res = redeem(venue.id, r.id, nowMs());
+  const onRedeem = async (r: Reward) => {
+    const res = await redeem(venue.id, r.id, nowMs());
     if (res.ok) {
       setError(null);
       getSound().play("reward-redeem");
@@ -55,7 +56,7 @@ export function Rewards() {
         <p className="mt-1 text-sm text-muted-foreground">Studs stay at this cafe. Pick a treat, then show the code at the counter.</p>
       </div>
 
-      {open && <OpenCode r={open} now={now} />}
+      {open && <OpenCode r={open} now={now} demo={!serverMode || p.venueInfo?.[open.venueId]?.demo === true} />}
       {error && <p className="rounded-md bg-tint-coral p-3 text-sm font-semibold">{error}</p>}
 
       <ul className="flex flex-col gap-3">
@@ -107,7 +108,7 @@ export function Rewards() {
   );
 }
 
-function OpenCode({ r, now }: { r: Redemption; now: number }) {
+function OpenCode({ r, now, demo }: { r: Redemption; now: number; demo: boolean }) {
   return (
     <section className="tf-card tf-pop flex flex-col items-center gap-3 p-5 text-center" aria-live="polite">
       <Eyebrow>Show this at the counter</Eyebrow>
@@ -121,13 +122,14 @@ function OpenCode({ r, now }: { r: Redemption; now: number }) {
         Valid for {formatClock(r.expiresAt - now)}. If nobody confirms it, your studs come back.
       </p>
       <div className="flex w-full gap-2">
-        <button type="button" onClick={() => cancelRedemption(r.id, Date.now())} className="tf-btn tf-btn--ghost tf-btn--sm flex-1">
+        <button type="button" onClick={() => void cancelRedemption(r.id, Date.now())} className="tf-btn tf-btn--ghost tf-btn--sm flex-1">
           Cancel
         </button>
+        {demo && (
         <button
           type="button"
           onClick={() => {
-            confirmRedemption(r.id);
+            void confirmRedemption(r.id);
             getSound().play("stud-earn");
           }}
           className="tf-btn tf-btn--sm flex-1"
@@ -135,6 +137,7 @@ function OpenCode({ r, now }: { r: Redemption; now: number }) {
         >
           Staff confirm (demo)
         </button>
+        )}
       </div>
     </section>
   );

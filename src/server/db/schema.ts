@@ -36,6 +36,8 @@ export const venues = pgTable("venues", {
   earning: jsonb("earning").$type<EarningJson>().notNull(),
   /** most treats handed out in a day */
   dailyTreatCap: integer("daily_treat_cap").notNull().default(40),
+  /** the public demo cafe: guests may confirm their own codes there */
+  demo: boolean("demo").notNull().default(false),
   createdAt: created(),
 });
 
@@ -58,47 +60,89 @@ export const rewards = pgTable(
   (t) => [primaryKey({ columns: [t.venueId, t.id] })],
 );
 
-/** People who run a venue's console. */
-export const staff = pgTable("staff", {
+/*
+  Accounts (Better Auth). Everyone is a row in "user": guests are anonymous users made on their
+  first visit, and staff sign in with email and password. When a guest signs up for real, their
+  studs, visits and runs move to the new account (see core/players.ts mergeGuest).
+*/
+export const user = pgTable("user", {
   id: text("id").primaryKey(),
-  venueId: text("venue_id")
-    .notNull()
-    .references(() => venues.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  /** stored lower-case */
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  role: text("role").$type<"owner" | "staff">().notNull().default("staff"),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  isAnonymous: boolean("is_anonymous").notNull().default(false),
   createdAt: created(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
-/** Console sign-ins. The id is a SHA-256 of the cookie token, so a leaked table can't sign anyone in. */
-export const staffSessions = pgTable(
-  "staff_sessions",
+export const session = pgTable(
+  "session",
   {
     id: text("id").primaryKey(),
-    staffId: text("staff_id")
-      .notNull()
-      .references(() => staff.id, { onDelete: "cascade" }),
     expiresAt: ts("expires_at").notNull(),
+    token: text("token").notNull().unique(),
     createdAt: created(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
   },
-  (t) => [index("staff_sessions_staff_idx").on(t.staffId)],
+  (t) => [index("session_user_idx").on(t.userId)],
 );
 
-/**
-  Players. Everyone starts as a guest (a random token in a cookie, stored here hashed).
-  Phone and Google sign-in attach to the same row later, so guest studs carry over.
-*/
-export const players = pgTable("players", {
-  id: text("id").primaryKey(),
-  tokenHash: text("token_hash").notNull().unique(),
-  name: text("name").notNull().default(""),
-  phone: text("phone").unique(),
-  googleSub: text("google_sub").unique(),
-  createdAt: created(),
-  lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
-});
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: ts("access_token_expires_at"),
+    refreshTokenExpiresAt: ts("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: created(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: created(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+/** Who runs which venue's console. */
+export const venueMembers = pgTable(
+  "venue_members",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    venueId: text("venue_id")
+      .notNull()
+      .references(() => venues.id, { onDelete: "cascade" }),
+    role: text("role").$type<"owner" | "staff">().notNull().default("staff"),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.venueId] }), index("venue_members_venue_idx").on(t.venueId)],
+);
 
 /** A player's standing at one venue. */
 export const playerVenues = pgTable(
@@ -106,7 +150,7 @@ export const playerVenues = pgTable(
   {
     playerId: text("player_id")
       .notNull()
-      .references(() => players.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     venueId: text("venue_id")
       .notNull()
       .references(() => venues.id, { onDelete: "cascade" }),
@@ -127,7 +171,7 @@ export const visits = pgTable(
     id: text("id").primaryKey(),
     playerId: text("player_id")
       .notNull()
-      .references(() => players.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     venueId: text("venue_id")
       .notNull()
       .references(() => venues.id, { onDelete: "cascade" }),
@@ -149,7 +193,7 @@ export const runs = pgTable(
     id: text("id").primaryKey(),
     playerId: text("player_id")
       .notNull()
-      .references(() => players.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     venueId: text("venue_id").references(() => venues.id, { onDelete: "set null" }),
     visitId: text("visit_id").references(() => visits.id, { onDelete: "set null" }),
     game: text("game").notNull(),
@@ -170,7 +214,7 @@ export const bests = pgTable(
   {
     playerId: text("player_id")
       .notNull()
-      .references(() => players.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     game: text("game").notNull(),
     score: integer("score").notNull(),
     at: ts("at").notNull().defaultNow(),
@@ -185,7 +229,7 @@ export const ledger = pgTable(
     id: bigserial("id", { mode: "number" }).primaryKey(),
     playerId: text("player_id")
       .notNull()
-      .references(() => players.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     venueId: text("venue_id")
       .notNull()
       .references(() => venues.id, { onDelete: "cascade" }),
@@ -203,7 +247,7 @@ export const redemptions = pgTable(
     id: text("id").primaryKey(),
     playerId: text("player_id")
       .notNull()
-      .references(() => players.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     venueId: text("venue_id")
       .notNull()
       .references(() => venues.id, { onDelete: "cascade" }),
@@ -215,7 +259,7 @@ export const redemptions = pgTable(
     createdAt: created(),
     expiresAt: ts("expires_at").notNull(),
     confirmedAt: ts("confirmed_at"),
-    confirmedBy: text("confirmed_by").references(() => staff.id, { onDelete: "set null" }),
+    confirmedBy: text("confirmed_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     uniqueIndex("redemptions_active_code_idx").on(t.venueId, t.code).where(sql`${t.status} = 'active'`),

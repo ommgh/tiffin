@@ -1,0 +1,387 @@
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+
+import { gameById } from "@/lib/games";
+import type { CheckInResponse, RedeemResponse, RunResponse, ServerPlayerState, VenueInfo, VenueStats } from "@/lib/play/api-types";
+import { awardsForRun, isoWeek, REDEEM_MS, streakOf, STUDS, VISIT_MS, weekIndex, type Award } from "@/lib/play/economy";
+
+import type { DB, Tx } from "../db";
+import { bests, ledger, playerVenues, redemptions, rewards, runs, user, venues, visits } from "../db/schema";
+import { code4, newId } from "./crypto";
+import { findTable, getVenues } from "./venues";
+
+/*
+  The stud rules on the server. Every change to a player's studs runs in one transaction that first
+  locks that player's row, so two taps at once can't pay twice or spend the same studs twice.
+  The rules themselves are the same pure functions the device version uses (lib/play/economy.ts).
+*/
+
+const ms = (d: Date) => d.getTime();
+
+async function lockPlayer(tx: Tx, userId: string) {
+  const r = await tx.execute(sql`select id from "user" where id = ${userId} for update`);
+  if (!r.rows.length) throw new Error("no such player");
+}
+
+async function stats(tx: Tx, userId: string, venueId: string): Promise<VenueStats> {
+  const [r] = await tx
+    .select()
+    .from(playerVenues)
+    .where(and(eq(playerVenues.playerId, userId), eq(playerVenues.venueId, venueId)));
+  return r ? { studs: r.studs, visits: r.visits, weeks: r.weeks, streakPaid: r.streakPaid } : { studs: 0, visits: 0, weeks: [], streakPaid: {} };
+}
+
+/** Pay or take studs and write each line to the ledger. */
+async function credit(tx: Tx, userId: string, venueId: string, entries: Award[]) {
+  const live = entries.filter((e) => e.studs !== 0);
+  if (!live.length) return;
+  const total = live.reduce((a, e) => a + e.studs, 0);
+  await tx
+    .insert(playerVenues)
+    .values({ playerId: userId, venueId, studs: total })
+    .onConflictDoUpdate({ target: [playerVenues.playerId, playerVenues.venueId], set: { studs: sql`${playerVenues.studs} + ${total}` } });
+  await tx.insert(ledger).values(live.map((e) => ({ playerId: userId, venueId, studs: e.studs, reason: e.reason })));
+}
+
+async function activeVisit(tx: Tx, userId: string, now: Date) {
+  const [v] = await tx
+    .select()
+    .from(visits)
+    .where(and(eq(visits.playerId, userId), gte(visits.expiresAt, now)))
+    .orderBy(desc(visits.startedAt))
+    .limit(1);
+  return v && ms(v.expiresAt) > ms(now) ? v : null;
+}
+
+/** Give the studs back for codes nobody confirmed in time. */
+async function expireCodes(tx: Tx, userId: string, now: Date) {
+  const late = await tx
+    .update(redemptions)
+    .set({ status: "expired" })
+    .where(and(eq(redemptions.playerId, userId), eq(redemptions.status, "active"), lte(redemptions.expiresAt, now)))
+    .returning();
+  for (const r of late) await credit(tx, userId, r.venueId, [{ reason: `Code expired, ${r.name.toLowerCase()} refunded`, studs: r.cost }]);
+}
+
+function infoOf(v: Awaited<ReturnType<typeof getVenues>>[number]): VenueInfo {
+  return { venue: v.venue, gamesOff: v.config.gamesOff, earning: v.config.earning, demo: v.row.demo };
+}
+
+/** Everything the player app shows, in one read. */
+export async function loadState(db: Tx, userId: string, now = new Date()): Promise<ServerPlayerState> {
+  await expireCodes(db, userId, now);
+  const [u] = await db.select().from(user).where(eq(user.id, userId));
+  if (!u) throw new Error("no such player");
+  const [pv, visit, bs, rs, ls, rds] = await Promise.all([
+    db.select().from(playerVenues).where(eq(playerVenues.playerId, userId)),
+    activeVisit(db, userId, now),
+    db.select().from(bests).where(eq(bests.playerId, userId)),
+    db.select().from(runs).where(eq(runs.playerId, userId)).orderBy(desc(runs.createdAt)).limit(60),
+    db.select().from(ledger).where(eq(ledger.playerId, userId)).orderBy(desc(ledger.id)).limit(100),
+    db.select().from(redemptions).where(eq(redemptions.playerId, userId)).orderBy(desc(redemptions.createdAt)).limit(30),
+  ]);
+  const venueIds = new Set(pv.map((p) => p.venueId));
+  if (visit) venueIds.add(visit.venueId);
+  const info = await getVenues(db, [...venueIds]);
+  return {
+    guestId: u.id,
+    name: u.isAnonymous && u.name === "Anonymous" ? "" : u.name,
+    account: { isGuest: u.isAnonymous, email: u.isAnonymous ? null : u.email },
+    venues: Object.fromEntries(pv.map((p) => [p.venueId, { studs: p.studs, visits: p.visits, weeks: p.weeks, streakPaid: p.streakPaid }])),
+    visit: visit
+      ? {
+          id: visit.id,
+          venueId: visit.venueId,
+          table: visit.tableCode,
+          startedAt: ms(visit.startedAt),
+          expiresAt: ms(visit.expiresAt),
+          playEarned: visit.playEarned,
+          bestsPaid: visit.bestsPaid,
+        }
+      : null,
+    bests: Object.fromEntries(bs.map((b) => [b.game, b.score])),
+    runs: rs.map((r) => ({
+      id: r.id,
+      game: r.game,
+      at: ms(r.createdAt),
+      score: r.score,
+      seed: r.seed,
+      ticks: r.ticks,
+      inputs: r.inputs,
+      venueId: r.venueId,
+      studs: r.studs,
+      best: r.best,
+    })),
+    ledger: ls.map((l) => ({ at: ms(l.createdAt), venueId: l.venueId, studs: l.studs, reason: l.reason })),
+    redemptions: rds.map((r) => ({
+      id: r.id,
+      venueId: r.venueId,
+      rewardId: r.rewardId,
+      name: r.name,
+      cost: r.cost,
+      code: r.code,
+      createdAt: ms(r.createdAt),
+      expiresAt: ms(r.expiresAt),
+      status: r.status,
+    })),
+    venueInfo: Object.fromEntries(info.map((v) => [v.row.id, infoOf(v)])),
+  };
+}
+
+/** Scan a table: start (or keep) a 3-hour visit and pay the check-in once per visit. */
+export async function checkIn(db: DB, userId: string, code: string, now = new Date()): Promise<CheckInResponse> {
+  const out = await db.transaction(async (tx) => {
+    await lockPlayer(tx, userId);
+    const t = await findTable(tx, code);
+    if (!t) return { ok: false as const, reason: "We can't find that table." };
+    const cur = await activeVisit(tx, userId, now);
+    if (cur && cur.venueId === t.venue.id) {
+      if (cur.tableCode !== t.code) await tx.update(visits).set({ tableCode: t.code }).where(eq(visits.id, cur.id));
+      return { ok: true as const, fresh: false, awards: [] as Award[], venueId: t.venue.id, table: t.code };
+    }
+    // a scan at another cafe ends the visit here
+    if (cur) await tx.update(visits).set({ expiresAt: now }).where(eq(visits.id, cur.id));
+    const week = isoWeek(ms(now));
+    const vs = await stats(tx, userId, t.venue.id);
+    const weeks = vs.weeks.includes(week) ? vs.weeks : [...vs.weeks, week].slice(-60);
+    let streakPaid = vs.streakPaid;
+    const awards: Award[] = t.venue.earning.checkIn > 0 ? [{ reason: "Checked in at the table", studs: t.venue.earning.checkIn }] : [];
+    const { streak } = streakOf(weeks, week);
+    for (const [m, bonus] of [
+      [4, STUDS.streak4],
+      [8, STUDS.streak8],
+    ] as const) {
+      const paid = streakPaid[m];
+      if (streak >= m && (!paid || weekIndex(week) - weekIndex(paid) >= m)) {
+        awards.push({ reason: `${m}-week streak`, studs: bonus });
+        streakPaid = { ...streakPaid, [m]: week };
+      }
+    }
+    await tx
+      .insert(playerVenues)
+      .values({ playerId: userId, venueId: t.venue.id, visits: 1, weeks, streakPaid })
+      .onConflictDoUpdate({
+        target: [playerVenues.playerId, playerVenues.venueId],
+        set: { visits: sql`${playerVenues.visits} + 1`, weeks, streakPaid },
+      });
+    await tx.insert(visits).values({
+      id: newId("vi"),
+      playerId: userId,
+      venueId: t.venue.id,
+      tableCode: t.code,
+      startedAt: now,
+      expiresAt: new Date(ms(now) + VISIT_MS),
+    });
+    await credit(tx, userId, t.venue.id, awards);
+    return { ok: true as const, fresh: true, awards, venueId: t.venue.id, table: t.code };
+  });
+  if (!out.ok) return out;
+  return { ...out, state: await loadState(db, userId, now) };
+}
+
+export type RunInput = { game: string; score: number; won?: boolean | null; noBest?: boolean; seed: number; ticks: number; inputs: number };
+
+const int = (n: unknown, lo: number, hi: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : lo);
+
+/** Record a finished run and pay its studs if a visit is running. */
+export async function recordRun(db: DB, userId: string, raw: RunInput, now = new Date()): Promise<RunResponse | null> {
+  const game = gameById(String(raw.game ?? ""));
+  if (!game) return null;
+  const o = {
+    score: int(raw.score, 0, 10_000_000),
+    won: raw.won === true ? true : raw.won === false ? false : null,
+    noBest: raw.noBest === true,
+    seed: int(raw.seed, 0, Number.MAX_SAFE_INTEGER),
+    ticks: int(raw.ticks, 0, 2_000_000_000),
+    inputs: int(raw.inputs, 0, 2_000_000_000),
+  };
+  const out = await db.transaction(async (tx) => {
+    await lockPlayer(tx, userId);
+    const [prev] = await tx
+      .select()
+      .from(bests)
+      .where(and(eq(bests.playerId, userId), eq(bests.game, game.id)));
+    const prevBest = prev ? prev.score : null;
+    const isBest = !o.noBest && o.score > 0 && (prevBest === null || o.score > prevBest);
+    const visit = await activeVisit(tx, userId, now);
+    let awards: Award[] = [];
+    if (visit) {
+      const [v] = await tx.select().from(venues).where(eq(venues.id, visit.venueId));
+      // a game the cafe switched off still plays, it just doesn't pay
+      if (v && !v.gamesOff.includes(game.id)) {
+        awards = awardsForRun({ playEarned: visit.playEarned, isBest, bestPaidThisVisit: visit.bestsPaid.includes(game.id), won: o.won, earn: v.earning });
+        const play = awards.filter((a) => a.reason !== "New personal best").reduce((a, b) => a + b.studs, 0);
+        const paidBest = awards.some((a) => a.reason === "New personal best");
+        await tx
+          .update(visits)
+          .set({ playEarned: visit.playEarned + play, bestsPaid: paidBest ? [...visit.bestsPaid, game.id] : visit.bestsPaid })
+          .where(eq(visits.id, visit.id));
+        await credit(tx, userId, visit.venueId, awards);
+      }
+    }
+    if (isBest)
+      await tx
+        .insert(bests)
+        .values({ playerId: userId, game: game.id, score: o.score, at: now })
+        .onConflictDoUpdate({ target: [bests.playerId, bests.game], set: { score: o.score, at: now } });
+    await tx.insert(runs).values({
+      id: newId("rn"),
+      playerId: userId,
+      venueId: visit?.venueId ?? null,
+      visitId: visit?.id ?? null,
+      game: game.id,
+      score: o.score,
+      seed: o.seed,
+      ticks: o.ticks,
+      inputs: o.inputs,
+      won: o.won,
+      studs: awards.reduce((a, b) => a + b.studs, 0),
+      best: isBest,
+    });
+    return { awards, isBest, prevBest, practice: !visit };
+  });
+  return { ...out, state: await loadState(db, userId, now) };
+}
+
+/** Start of today in India (the cafes' day), for the daily treat cap. */
+function istDayStart(now: Date): Date {
+  const IST = 330 * 60 * 1000;
+  const local = ms(now) + IST;
+  return new Date(local - (local % 86_400_000) - IST);
+}
+
+/** Swap studs for a reward: holds the studs and shows a 4-digit code for 10 minutes. */
+export async function redeem(db: DB, userId: string, venueId: string, rewardId: string, now = new Date()): Promise<RedeemResponse> {
+  const out = await db.transaction(async (tx) => {
+    await lockPlayer(tx, userId);
+    await expireCodes(tx, userId, now);
+    const [v] = await tx.select().from(venues).where(eq(venues.id, venueId));
+    const [reward] = await tx
+      .select()
+      .from(rewards)
+      .where(and(eq(rewards.venueId, venueId), eq(rewards.id, rewardId), eq(rewards.active, true)));
+    if (!v || !reward) return { ok: false as const, reason: "That reward isn't on the menu." };
+    const [open] = await tx
+      .select({ id: redemptions.id })
+      .from(redemptions)
+      .where(and(eq(redemptions.playerId, userId), eq(redemptions.venueId, venueId), eq(redemptions.status, "active")));
+    if (open) return { ok: false as const, reason: "Show your open code to the staff first." };
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(redemptions)
+      .where(and(eq(redemptions.venueId, venueId), inArray(redemptions.status, ["active", "used"]), gte(redemptions.createdAt, istDayStart(now))));
+    if (n >= v.dailyTreatCap) return { ok: false as const, reason: "The cafe has handed out all its treats for today. Your studs keep." };
+    const vs = await stats(tx, userId, venueId);
+    if (vs.studs < reward.cost) return { ok: false as const, reason: `${reward.cost - vs.studs} more studs for this one.` };
+    // a code that no other open swap at this cafe is showing
+    const taken = new Set(
+      (
+        await tx
+          .select({ code: redemptions.code })
+          .from(redemptions)
+          .where(and(eq(redemptions.venueId, venueId), eq(redemptions.status, "active")))
+      ).map((r) => r.code),
+    );
+    let code = code4();
+    for (let i = 0; taken.has(code) && i < 50; i++) code = code4();
+    const [r] = await tx
+      .insert(redemptions)
+      .values({
+        id: newId("rd"),
+        playerId: userId,
+        venueId,
+        rewardId,
+        name: reward.name,
+        cost: reward.cost,
+        code,
+        createdAt: now,
+        expiresAt: new Date(ms(now) + REDEEM_MS),
+      })
+      .returning();
+    await credit(tx, userId, venueId, [{ reason: `Swapped for ${reward.name.toLowerCase()}`, studs: -reward.cost }]);
+    return {
+      ok: true as const,
+      redemption: {
+        id: r.id,
+        venueId,
+        rewardId,
+        name: r.name,
+        cost: r.cost,
+        code: r.code,
+        createdAt: ms(r.createdAt),
+        expiresAt: ms(r.expiresAt),
+        status: r.status,
+      },
+    };
+  });
+  if (!out.ok) return out;
+  return { ...out, state: await loadState(db, userId, now) };
+}
+
+export async function cancelRedemption(db: DB, userId: string, id: string, now = new Date()) {
+  await db.transaction(async (tx) => {
+    await lockPlayer(tx, userId);
+    const [r] = await tx
+      .update(redemptions)
+      .set({ status: "expired" })
+      .where(and(eq(redemptions.id, id), eq(redemptions.playerId, userId), eq(redemptions.status, "active")))
+      .returning();
+    if (r) await credit(tx, userId, r.venueId, [{ reason: `Cancelled, ${r.name.toLowerCase()} refunded`, studs: r.cost }]);
+  });
+  return loadState(db, userId, now);
+}
+
+/** Only at the public demo cafe: the guest presses "staff confirm" themselves. */
+export async function confirmAtDemo(db: DB, userId: string, id: string, now = new Date()) {
+  await db.execute(sql`
+    update redemptions r set status = 'used', confirmed_at = ${now}
+    from venues v
+    where r.id = ${id} and r.player_id = ${userId} and r.status = 'active' and r.expires_at > ${now}
+      and v.id = r.venue_id and v.demo = true`);
+  return loadState(db, userId, now);
+}
+
+export async function setName(db: DB, userId: string, name: string) {
+  await db
+    .update(user)
+    .set({ name: String(name ?? "").trim().slice(0, 24), updatedAt: new Date() })
+    .where(eq(user.id, userId));
+  return loadState(db, userId);
+}
+
+/** Leave the current visit (for testing on one phone). */
+export async function endVisit(db: DB, userId: string, now = new Date()) {
+  await db
+    .update(visits)
+    .set({ expiresAt: now })
+    .where(and(eq(visits.playerId, userId), gte(visits.expiresAt, now)));
+  return loadState(db, userId, now);
+}
+
+/**
+  A guest signed in for real: move their studs, visits, runs and codes to the account.
+  Balances add up, visit counts add up, and the better personal best wins.
+*/
+export async function mergeGuest(db: DB, from: string, to: string) {
+  if (from === to) return;
+  await db.transaction(async (tx) => {
+    const [guest] = await tx.select({ name: user.name }).from(user).where(eq(user.id, from));
+    await tx.execute(sql`
+      insert into player_venues (player_id, venue_id, studs, visits, weeks, streak_paid)
+      select ${to}, venue_id, studs, visits, weeks, streak_paid from player_venues where player_id = ${from}
+      on conflict (player_id, venue_id) do update set
+        studs = player_venues.studs + excluded.studs,
+        visits = player_venues.visits + excluded.visits,
+        weeks = (select coalesce(array_agg(distinct w order by w), '{}') from unnest(player_venues.weeks || excluded.weeks) w)`);
+    await tx.execute(sql`
+      insert into bests (player_id, game, score, at)
+      select ${to}, game, score, at from bests where player_id = ${from}
+      on conflict (player_id, game) do update set score = greatest(bests.score, excluded.score)`);
+    for (const t of ["visits", "runs", "ledger", "redemptions"])
+      await tx.execute(sql`update ${sql.identifier(t)} set player_id = ${to} where player_id = ${from}`);
+    if (guest?.name)
+      await tx
+        .update(user)
+        .set({ name: guest.name })
+        .where(and(eq(user.id, to), eq(user.name, "")));
+  });
+}

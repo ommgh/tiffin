@@ -10,7 +10,7 @@ Build the whole platform in this one Next.js app:
 
 1. **Marketing site** (`/`): the landing page. Done as the first step.
 2. **Player app** (planned, `/play`, `/t/[tableCode]`): a mobile-first PWA opened from the table QR. Guests play straight away with no sign-up; signing up (phone OTP or Google) keeps their studs, streaks and history. Guest sessions merge into the account on sign-up.
-3. **Business console** (`/console`, first version Dec 2026): venue registration, tables and QR cards, which games are on, studs per run, rewards and their stud prices, daily caps, staff redemption, weekly stats. Built so far: overview (example numbers), redeem, games and studs per run, rewards and daily cap, tables with printable QR cards, settings. Until the database exists, settings live on the device in `src/lib/play/venue-config.ts` (`useVenueConfig`, `saveVenueConfig`) and the player app on the same device reads them, so the demo table follows the console. Venue registration, sign-in for staff and live stats wait for the API. The console takes only a light brand touch: its page titles are Bungee, section headings are not.
+3. **Business console** (`/console`, first version Dec 2026): venue registration, tables and QR cards, which games are on, studs per run, rewards and their stud prices, daily caps, staff redemption, weekly stats. Built so far: overview (example numbers), redeem, games and studs per run, rewards and daily cap, tables with printable QR cards, settings. Until the database exists, settings live on the device in `src/lib/play/venue-config.ts` (`useVenueConfig`, `saveVenueConfig`) and the player app on the same device reads them, so the demo table follows the console. With the server on (see "Backend" below) the console signs staff in at `/console/login`, creates their cafe on first sign-in, saves settings through `/api/console/config`, confirms guests' codes and shows the last 7 days from the database. The console takes only a light brand touch: its page titles are Bungee, section headings are not.
 4. **Platform admin** (planned, `/admin`): venues, abuse review, game catalogue.
 
 ### Product rules (do not break)
@@ -29,6 +29,18 @@ Picked from what people actually play most on the Play Store, App Store and web 
 Solo: Sky Stack (id `brick-stack`), Timber, Block Fit, Daily Blocks (id `daily-brick`). Duo, two thumbs on one phone: Air Hockey, Tap Tug, Quick Draw, Four Up. Group, pass-and-play for 2 to 4: Ludo, Snakes & Ladders. Imposter and Most Likely To were dropped (Dec 2026): card-dealing and party-prompt games don't land at a cafe table. Plus **Table Cup**, a multi-game table tournament joined with a 4-letter room code (no I, L or O in codes).
 
 Each game is an original take on a proven genre: copying a classic's rules is fine (Ludo, Snakes & Ladders are public-domain board games), but never copy a specific existing game's name, art, characters or levels. Games share one interface so scores can be replayed and checked on the server: `init(seed)`, `onInput(event)`, `result()`. Rounds last 1 to 3 minutes and must work one-thumb on a phone.
+
+### Backend (Dec 2026)
+
+Om's stack, chosen to keep costs near zero so games stay free: **Postgres on Neon** (project `tiffin`, branch `production`), **Drizzle** as the ORM, **Better Auth** on our own database for sign-in, and **Next.js route handlers** as the API. No separate backend.
+
+- `NEXT_PUBLIC_TIFFIN_BACKEND=on` plus `DATABASE_URL` and `BETTER_AUTH_SECRET` (Vercel env vars, never in the repo) switch the app to the server. Without them every screen runs in the on-device demo mode as before (`src/lib/backend.ts`).
+- Schema: `src/server/db/schema.ts`. Migrations: `drizzle-kit generate` writes SQL to `drizzle/`; apply it to Neon by hand (Neon console or MCP), then `drizzle/seed-demo.sql` seeds the public demo cafe (Copper Kettle, table CK07, `demo = true` so guests can confirm their own codes there).
+- Stud rules run on the server in `src/server/core/players.ts`, using the same pure functions as the device (`src/lib/play/economy.ts`). Every stud change locks the player's row in a transaction and writes the `ledger`.
+- Accounts: everyone is a Better Auth `user`. Guests get an anonymous account on first use (no personal data); staff use email and password; `venue_members` links staff to a cafe. When a guest signs in for real, `mergeGuest` moves their studs. Google sign-in switches on with `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`; phone OTP needs an SMS provider and isn't wired.
+- API: `/api/play/*` (state, check-in, run, redeem, cancel, name, leave, confirm-demo) and `/api/console/*` (config, codes, confirm, overview, venue, me). Helpers in `src/server/http.ts`.
+- The client store (`src/lib/play/store.ts`) and venue config (`src/lib/play/venue-config.ts`) keep the same hooks in both modes; actions return promises.
+- Neon Realtime (live SQL queries) is on for the branch and is the plan for live multiplayer rooms and Table Cup. Neon object storage is on too, for later (cafe logos).
 
 ### Planned architecture
 
@@ -49,7 +61,7 @@ The brand is built from toy bricks: coral, lemon and sky blue on a warm paper gr
 **The brick look is for the brand only**: the landing page, marketing and light accents in the player hub and console chrome. **Games never use it.** Each game is drawn in the natural, familiar look of its genre (a forest for Timber, an arcade table for Air Hockey, a printed board for Ludo), with its own colours. Shared game drawing helpers are in `src/games/core/paint.ts` (gradients) and `src/games/board/kit.tsx` (dice, setup, winner banner).
 
 - Tokens and component classes are in `src/app/globals.css`: colours (`--ground`, `--surface`, `--ink`, `--brick-blue|yellow|coral` and their `-deep` partners, `--action`), lips (`--lip-*`), `--lift`, and the `tf-` component classes (`tf-btn`, `tf-chip`, `tf-tile`, `tf-studs`, `tf-code`, `tf-board__row`, `tf-streak__tier`, `tf-progress`, `tf-rail`). Tailwind utilities map to the same tokens (`bg-ground`, `text-muted-foreground`, `bg-blue`, and so on). Use them; do not hard-code new colours.
-- Light and dark themes follow `prefers-color-scheme`.
+- Light and dark themes: `<html data-theme="dark">`, set by the theme switch (`src/lib/theme.ts`), light by default.
 - Type (Om's pick, Dec 2026): **Bungee** for headings (`--font-heading`; one weight, caps by design, no negative tracking) and **Space Grotesk** for body text (`--font-sans`). An unlayered rule in `globals.css` puts every h1 to h3 in Bungee, so Tailwind weight and tracking classes on headings don't apply. Geist Mono stays for room and redemption codes. Games are not brand: anything inside `.tf-game-surface` (the game canvas and React game boards) uses `--font-game` (Geist), and Pixi games read their font from that element. Numbers use tabular numerals (`tf-num`).
 - Corners: 4px for buttons and chips, 6px cards, 12px tiles, 28px app icon. Round shapes are for studs only.
 - Mode colours are fixed: solo is blue, duo is coral, group is yellow.

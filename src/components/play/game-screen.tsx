@@ -100,11 +100,11 @@ export function GameScreen({ id }: { id: string }) {
   }, [mod, reduced]);
 
   const finish = useCallback(
-    (
+    async (
       result: GameResult,
       run: { seed: number; ticks: number; inputs: number },
     ) => {
-      const out = recordRun({
+      const out = await recordRun({
         game: id,
         score: result.score,
         won: result.won,
@@ -512,6 +512,8 @@ function ResultSheet({
             <span className="tf-num">+{total}</span>
           </li>
         </ul>
+      ) : out.error ? (
+        <p className="rounded-md bg-tint-coral p-3 text-sm leading-5">{out.error}</p>
       ) : out.practice ? (
         <p className="rounded-md bg-sunken p-3 text-sm leading-5 text-muted-foreground">
           Practice round, so no studs this time.{" "}

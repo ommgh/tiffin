@@ -7,6 +7,7 @@ import { BrickScene } from "@/components/bricks/brick-scene";
 import { Logo } from "@/components/logo";
 import type { Award } from "@/lib/play/economy";
 import { checkIn, type CheckIn as CheckInResult } from "@/lib/play/store";
+import { serverMode } from "@/lib/backend";
 import { DEMO_TABLE, findTable } from "@/lib/play/venues";
 
 import { Eyebrow, Stud, Skeleton } from "./ui";
@@ -15,15 +16,24 @@ import { Eyebrow, Stud, Skeleton } from "./ui";
 export function CheckIn({ code }: { code: string }) {
   const [res, setRes] = useState<CheckInResult | null>(null);
   const done = useRef(false);
-  const t = findTable(code);
+  // on the server the venue is known once the check-in answers; on the device, right away
+  const t = serverMode ? (res?.ok ? findTable(res.table) : null) : findTable(code);
 
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    const r = checkIn(code, Date.now());
-    // set state after the store write so the page shows what was paid
-    queueMicrotask(() => setRes(r));
+    void checkIn(code, Date.now()).then(setRes);
   }, [code]);
+
+  if (serverMode && !res) {
+    return (
+      <main className="tf-page flex flex-1 flex-col items-center justify-center gap-4" aria-busy>
+        <Skeleton className="h-36 w-48" />
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-6 w-56" />
+      </main>
+    );
+  }
 
   if (!t) {
     return (
@@ -32,7 +42,11 @@ export function CheckIn({ code }: { code: string }) {
           <Logo />
         </div>
         <h1 className="text-3xl font-semibold tracking-[-0.04em] text-balance">We can&apos;t find that table.</h1>
-        <p className="text-muted-foreground">The code may be smudged. Try scanning again, or ask the staff.</p>
+        <p className="text-muted-foreground">
+          {res && !res.ok && res.reason && res.reason !== "We can't find that table."
+            ? res.reason
+            : "The code may be smudged. Try scanning again, or ask the staff."}
+        </p>
         <Link href={`/t/${DEMO_TABLE}`} className="tf-btn tf-btn--yellow self-center">
           Use the demo table
         </Link>

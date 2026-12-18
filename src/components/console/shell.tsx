@@ -10,13 +10,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useVenueConfig } from "@/lib/play/venue-config";
+import { authClient } from "@/lib/auth-client";
+import { serverMode } from "@/lib/backend";
+import { useVenueConfig, useVenueSaveError } from "@/lib/play/venue-config";
 import { cn } from "@/lib/utils";
+
+import { ConsoleGate } from "./gate";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/console", label: "Overview", icon: LayoutDashboard },
@@ -30,7 +34,15 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
 /** The cafe console frame: a side rail on wide screens, a scrolling tab row on phones. */
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  if (path.startsWith("/console/login") || path.startsWith("/console/signup")) return <>{children}</>;
+  return <Frame>{children}</Frame>;
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const router = useRouter();
   const cfg = useVenueConfig();
+  const saveError = useVenueSaveError();
   const active = (href: string) =>
     href === "/console" ? path === href : path.startsWith(href);
 
@@ -80,24 +92,44 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto hidden items-center justify-between gap-2 border-t border-line px-4 py-3 md:flex">
-          <Link
-            href="/play"
-            className="text-sm font-medium text-muted-foreground hover:text-ink"
-          >
-            Open player app
-          </Link>
+          {serverMode ? (
+            <button
+              type="button"
+              className="text-sm font-medium text-muted-foreground hover:text-ink"
+              onClick={async () => {
+                await authClient.signOut();
+                router.replace("/console/login");
+              }}
+            >
+              Sign out
+            </button>
+          ) : (
+            <Link
+              href="/play"
+              className="text-sm font-medium text-muted-foreground hover:text-ink"
+            >
+              Open player app
+            </Link>
+          )}
           <ThemeToggle />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="tf-console-chrome border-b border-line bg-tint-yellow/60 px-5 py-2 text-[13px] leading-5 text-ink">
-          Demo console. Changes save on this device and the demo table uses them
-          right away. Guests&apos; phones and live numbers connect once accounts
-          and the database are in.
-        </p>
+        {!serverMode && (
+          <p className="tf-console-chrome border-b border-line bg-tint-yellow/60 px-5 py-2 text-[13px] leading-5 text-ink">
+            Demo console. Changes save on this device and the demo table uses them
+            right away. Guests&apos; phones and live numbers connect once accounts
+            and the database are in.
+          </p>
+        )}
+        {saveError && (
+          <p className="tf-console-chrome border-b border-line bg-tint-coral px-5 py-2 text-[13px] leading-5 text-ink" role="alert">
+            Your last change didn&apos;t save: {saveError}
+          </p>
+        )}
         <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-6 md:px-8 md:py-8">
-          {children}
+          {serverMode ? <ConsoleGate>{children}</ConsoleGate> : children}
         </main>
       </div>
     </div>

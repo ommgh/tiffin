@@ -7,9 +7,9 @@ import { TableQr } from "@/components/landing/table-qr";
 import { Mark } from "@/components/logo";
 import { site } from "@/lib/site";
 import {
-  DEMO_VENUE,
   LIMITS,
   saveVenueConfig,
+  useConsoleVenue,
   useVenueConfig,
 } from "@/lib/play/venue-config";
 
@@ -18,11 +18,12 @@ import { NumberField, PageHead, Panel, SavedNote, useFlash } from "./shell";
 /** Where table QR codes point: the live player app until the real domain is registered. */
 const PLAY_ORIGIN = new URL(site.demoTableUrl).origin;
 
-const codeFor = (n: number) =>
-  `${DEMO_VENUE.prefix}${String(n).padStart(2, "0")}`;
+const codeFor = (prefix: string, n: number) =>
+  `${prefix}${String(n).padStart(2, "0")}`;
 
 export function ConsoleTables() {
   const cfg = useVenueConfig();
+  const { prefix } = useConsoleVenue();
   const saved = useFlash();
 
   return (
@@ -43,7 +44,7 @@ export function ConsoleTables() {
 
       <Panel
         title="Tables"
-        body={`Table codes start with ${DEMO_VENUE.prefix}, set when your cafe joins Tiffin.`}
+        body={`Table codes start with ${prefix}, set when your cafe joins Tiffin.`}
         className="tf-no-print"
       >
         <TablesForm key={cfg.tables} savedTables={cfg.tables} saved={saved} />
@@ -51,7 +52,7 @@ export function ConsoleTables() {
 
       <div className="tf-print-grid mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: cfg.tables }, (_, i) => {
-          const code = codeFor(i + 1);
+          const code = codeFor(prefix, i + 1);
           const url = `${PLAY_ORIGIN}/t/${code}`;
           return (
             <article
