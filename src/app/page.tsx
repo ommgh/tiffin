@@ -18,7 +18,10 @@ import { games, type Game } from "@/lib/games";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const pilotHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent("Tiffin for my cafe")}`;
+/** Where cafes start: make an account, then set up the cafe. */
+const signupHref = "/console/signup";
+/** The public demo table: check in, play, earn studs. */
+const playHref = "/t/CK07";
 
 const brick = {
   blue: "bg-blue shadow-[inset_0_-3px_0_0_var(--brick-blue-deep)]",
@@ -98,7 +101,7 @@ function Nav() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <a href="#cafes" className="tf-btn tf-btn--sm h-10">
+          <a href={signupHref} className="tf-btn tf-btn--sm h-10">
             Get Tiffin
           </a>
         </div>
@@ -152,7 +155,7 @@ function Hero() {
           </BlurFade>
           <BlurFade delay={0.28}>
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <a href="#cafes" className="tf-btn tf-btn--lg tf-btn--studs">
+              <a href={signupHref} className="tf-btn tf-btn--lg tf-btn--studs">
                 <Studs />
                 Bring Tiffin to your cafe
               </a>
@@ -224,13 +227,14 @@ function GameStrip() {
       <p className="text-center text-[13px] font-medium text-muted-foreground">On the menu at launch</p>
       <Marquee className="tf-fade-x mt-3 [--duration:38s] [--gap:0.75rem]" pauseOnHover>
         {games.map((g) => (
-          <span
+          <a
             key={g.name}
-            className="inline-flex items-center gap-2 rounded-full bg-surface/70 py-1.5 pr-3.5 pl-2 text-sm font-medium ring-1 ring-line"
+            href={`/play/${g.id}`}
+            className="inline-flex items-center gap-2 rounded-full bg-surface/70 py-1.5 pr-3.5 pl-2 text-sm font-medium ring-1 ring-line transition-colors hover:bg-surface"
           >
             <Brick3D tone={modeTone[g.mode]} w={1} d={1} scale={14} className="h-[18px] w-auto" />
             {g.name}
-          </span>
+          </a>
         ))}
       </Marquee>
     </div>
@@ -330,7 +334,11 @@ function HowItWorks() {
 
 function GameCard({ g }: { g: Game }) {
   return (
-    <article className="w-[300px] rounded-[12px] bg-surface p-5 shadow-[0_10px_30px_-20px_rgba(46,49,66,0.35)] ring-1 ring-line transition-transform duration-200 hover:-translate-y-1">
+    <a
+      href={`/play/${g.id}`}
+      aria-label={`Play ${g.name}`}
+      className="block w-[300px] rounded-[12px] bg-surface p-5 shadow-[0_10px_30px_-20px_rgba(46,49,66,0.35)] ring-1 ring-line transition-transform duration-200 hover:-translate-y-1"
+    >
       <div className="flex items-center justify-between">
 <Brick3D tone={modeTone[g.mode]} w={2} d={2} scale={18} yaw={g.mode === "duo" ? 24 : -24} className="h-12 w-auto" />
         <span className={`tf-chip tf-chip--${g.mode}`}>{g.mode}</span>
@@ -338,7 +346,7 @@ function GameCard({ g }: { g: Game }) {
       <h3 className="type-h3 mt-5">{g.name}</h3>
       <p className="mt-1.5 text-[15px] leading-6 text-muted-foreground">{g.blurb}</p>
       <p className="mt-4 text-[13px] font-medium text-muted-foreground">{g.players}</p>
-    </article>
+    </a>
   );
 }
 
@@ -597,7 +605,7 @@ function ForCafes() {
                 We&apos;re starting with a handful of cafes. Want a spot?
               </h3>
             </div>
-            <a href={pilotHref} className="tf-btn tf-btn--yellow relative self-start">
+            <a href={signupHref} className="tf-btn tf-btn--yellow relative self-start">
               Join the pilot
             </a>
           </div>
@@ -639,8 +647,8 @@ function ClosingCta() {
               Free for guests, always. Setting up your cafe takes ten minutes.
             </p>
             <div className="mt-6 flex flex-col items-center gap-3">
-              <BrickButton3D href={pilotHref} label="Bring Tiffin to your cafe" className="w-[min(100%,360px)]" />
-              <a href="#top" className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-ink hover:underline">
+              <BrickButton3D href={signupHref} label="Bring Tiffin to your cafe" className="w-[min(100%,360px)]" />
+              <a href={playHref} className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-ink hover:underline">
                 or play a round first
               </a>
             </div>
@@ -666,8 +674,9 @@ function Footer() {
           <a className="text-muted-foreground hover:text-ink" href="#how">How it works</a>
           <a className="text-muted-foreground hover:text-ink" href="#cafes">For cafes</a>
           <a className="text-muted-foreground hover:text-ink" href="#games">Games</a>
-          <a className="text-muted-foreground hover:text-ink" href={pilotHref}>Contact</a>
-          <a className="text-muted-foreground hover:text-ink" href="/console">Cafe console</a>
+          <a className="text-muted-foreground hover:text-ink" href={playHref}>Play now</a>
+          <a className="text-muted-foreground hover:text-ink" href={signupHref}>Cafe sign-up</a>
+          <a className="text-muted-foreground hover:text-ink" href="/console/login">Cafe console</a>
           <a className="text-muted-foreground hover:text-ink" href="#rewards">Rewards</a>
         </div>
       </div>
