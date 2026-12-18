@@ -37,7 +37,7 @@ Om's stack, chosen to keep costs near zero so games stay free: **Postgres on Neo
 - `NEXT_PUBLIC_TIFFIN_BACKEND=on` plus `DATABASE_URL` and `BETTER_AUTH_SECRET` (Vercel env vars, never in the repo) switch the app to the server. Without them every screen runs in the on-device demo mode as before (`src/lib/backend.ts`).
 - Schema: `src/server/db/schema.ts`. Migrations: `drizzle-kit generate` writes SQL to `drizzle/`; apply it to Neon by hand (Neon console or MCP), then `drizzle/seed-demo.sql` seeds the public demo cafe (Copper Kettle, table CK07, `demo = true` so guests can confirm their own codes there).
 - Stud rules run on the server in `src/server/core/players.ts`, using the same pure functions as the device (`src/lib/play/economy.ts`). Every stud change locks the player's row in a transaction and writes the `ledger`.
-- Accounts: everyone is a Better Auth `user`. Guests get an anonymous account on first use (no personal data); staff use email and password; `venue_members` links staff to a cafe. When a guest signs in for real, `mergeGuest` moves their studs. Google sign-in switches on with `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`; phone OTP needs an SMS provider and isn't wired.
+- Accounts: everyone is a Better Auth `user`. Guests get an anonymous account on first use (no personal data); staff use email and password; `venue_members` links staff to a cafe. When a guest signs in for real, `mergeGuest` moves their studs. Google sign-in for guests (button on `/play/me`) switches on with `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (set in Vercel, Production, Dec 18); the Google OAuth client's redirect URI is `https://playtiffin.vercel.app/api/auth/callback/google`; phone OTP needs an SMS provider and isn't wired.
 - API: `/api/play/*` (state, check-in, run, redeem, cancel, name, leave, confirm-demo) and `/api/console/*` (config, codes, confirm, overview, venue, me). Helpers in `src/server/http.ts`.
 - The client store (`src/lib/play/store.ts`) and venue config (`src/lib/play/venue-config.ts`) keep the same hooks in both modes; actions return promises.
 - Neon Realtime (live SQL queries) is on for the branch and is the plan for live multiplayer rooms and Table Cup. Neon object storage is on too, for later (cafe logos).
@@ -78,7 +78,7 @@ The brand is built from toy bricks: coral, lemon and sky blue on a warm paper gr
 
 - Package manager: **pnpm**. `pnpm dev`, `pnpm build`, `pnpm lint`.
 - Next.js 16 with the App Router, `src/` directory, Cache Components and Partial Prefetching on (see `next.config.ts`). Tailwind CSS v4.
-- Site-wide constants (name, URL, contact email) are in `src/lib/site.ts`. The domain and email are placeholders until the domain is registered.
+- Live at https://playtiffin.vercel.app (renamed from tiffin-weld on Dec 18). Site-wide constants (name, URL, contact email) are in `src/lib/site.ts`. The domain and email are placeholders until the domain is registered.
 - Keep `pnpm lint` and `pnpm build` clean before pushing. Deploys go to Vercel.
 
 <!-- BEGIN:nextjs-agent-rules -->
