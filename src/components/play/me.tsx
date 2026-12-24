@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { gameById } from "@/lib/games";
 import { isoWeek, streakOf, TIERS, tierFor } from "@/lib/play/economy";
-import { signInWithGoogle, endVisit, resetAll, setName, setSetting, useNow, usePlayer, activeVisit } from "@/lib/play/store";
+import { signInWithGoogle, endVisit, moveToApp, resetAll, setName, setSetting, useNow, usePlayer, activeVisit } from "@/lib/play/store";
 import { serverMode } from "@/lib/backend";
 import { DEMO_VENUE, venueById } from "@/lib/play/venues";
+import { site } from "@/lib/site";
 
 import { BackLink, Eyebrow, Skeleton, Studs } from "./ui";
 
@@ -59,6 +60,8 @@ export function Me() {
         </p>
         {serverMode && p.account?.isGuest && p.account.google && <GoogleButton />}
       </section>
+
+      {serverMode && p.account?.isGuest && (site.app.ios || site.app.android) && <AppCard />}
 
       <section className="tf-card flex flex-col gap-4 p-5">
         <div className="flex items-baseline justify-between">
@@ -165,6 +168,42 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set(v: boolean
         <span className={`absolute top-1 h-6 w-6 rounded-[4px] bg-surface shadow-[inset_0_-2px_0_0_var(--line)] transition-all ${on ? "left-7" : "left-1"}`} />
       </button>
     </label>
+  );
+}
+
+/** The app is optional: get it from the store, then send this guest's studs over. Shown once it is in a store. */
+function AppCard() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const stores = [
+    { name: "App Store", url: site.app.ios },
+    { name: "Google Play", url: site.app.android },
+  ].filter((s) => s.url !== null);
+  return (
+    <section className="tf-card flex flex-col gap-3 p-5">
+      <h2 className="text-lg font-semibold tracking-[-0.02em]">Tiffin has an app</h2>
+      <p className="text-sm text-muted-foreground">Get it on this phone, then come back here and move your studs over.</p>
+      <div className="flex flex-wrap gap-x-5">
+        {stores.map((s) => (
+          <a key={s.name} href={s.url!} target="_blank" rel="noopener" className="flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+            {s.name}
+          </a>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="tf-btn tf-btn--ghost"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(await moveToApp());
+          setBusy(false);
+        }}
+      >
+        Move my studs to the app
+      </button>
+      {error && <p className="rounded-md bg-tint-coral p-3 text-sm">{error}</p>}
+    </section>
   );
 }
 

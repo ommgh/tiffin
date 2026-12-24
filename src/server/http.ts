@@ -1,8 +1,10 @@
 import "server-only";
 
-import { getSession } from "./auth";
+import { eq } from "drizzle-orm";
+
+import { getAuth, getSession } from "./auth";
 import { membershipOf, type Membership } from "./core/console";
-import { getDb, type DB } from "./db";
+import { getDb, schema, type DB } from "./db";
 
 /*
   Small helpers for the API routes: the database, who is calling, and JSON answers.
@@ -32,12 +34,34 @@ async function caller(req: Request): Promise<{ db: DB; user: SessionUser } | Res
   return { db, user: s.user as SessionUser };
 }
 
+/** Drop the caller's session and clear its cookies on this response. */
+export async function endSession(req: Request) {
+  await getAuth().api.signOut({ headers: req.headers });
+}
+
+/*
+  The session cookie is trusted for 5 minutes without a database read, so a phone can still show a
+  session for an account that was deleted or moved to another phone. Answer "not signed in" and
+  clear the cookies, so the phone starts a new guest.
+*/
+async function accountGone(req: Request, db: DB, userId: string): Promise<boolean> {
+  try {
+    const [u] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId));
+    if (u) return false;
+    await endSession(req);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function withPlayer(req: Request, fn: (db: DB, userId: string) => Promise<Response>) {
   const c = await caller(req);
   if (c instanceof Response) return c;
   try {
     return await fn(c.db, c.user.id);
   } catch (e) {
+    if (await accountGone(req, c.db, c.user.id)) return fail(401, "Not signed in.");
     console.error(e);
     return fail(500, "Something went wrong on our side. Try again.");
   }

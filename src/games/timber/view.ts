@@ -328,7 +328,7 @@ export class TimberView implements GameView<TimberSim, TimberEvent> {
     const bw = Math.min(this.w * 0.56, 260);
     const bh = 14;
     const x = (this.w - bw) / 2;
-    const y = 86;
+    const y = 86 + this.ctx.safeTop;
     const k = this.sim.energy / ENERGY_MAX;
     const low = k < 0.25 && this.sim.started && !this.sim.over;
     if (low && !this.lowWarned) {

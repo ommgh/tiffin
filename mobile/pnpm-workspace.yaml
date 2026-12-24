@@ -1,0 +1,4 @@
+# Its own pnpm project, apart from the Next.js app one level up.
+packages:
+  - "."
+nodeLinker: hoisted

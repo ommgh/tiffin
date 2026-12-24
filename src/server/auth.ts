@@ -1,5 +1,6 @@
 import "server-only";
 
+import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -25,6 +26,8 @@ function origins(): string[] {
   for (const v of [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL])
     if (v) out.add(`https://${v}`);
   out.add("http://localhost:3000");
+  // the mobile app (mobile/) signs in from its own URL scheme
+  out.add("tiffin://");
   return [...out];
 }
 
@@ -59,6 +62,7 @@ function make() {
           await mergeGuest(db, anonymousUser.user.id, newUser.user.id);
         },
       }),
+      expo(),
       nextCookies(),
     ],
   });

@@ -7,6 +7,17 @@ import { PLACEHOLDERS, SOUND_FILES, type Cue } from "./sound-cues";
 
 type PlayOpts = { pitch?: number; volume?: number };
 
+/** Reads a recorded cue's mp3, or null when it can't. The mobile app swaps in files bundled with the app. */
+export type SoundReader = (cue: Cue) => Promise<ArrayBuffer | null>;
+
+let readSound: SoundReader = async (cue) => {
+  const res = await fetch(`/sounds/${cue}.mp3`);
+  return res.ok ? await res.arrayBuffer() : null;
+};
+export function setSoundReader(fn: SoundReader) {
+  readSound = fn;
+}
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -34,8 +45,8 @@ export class Sound {
     const p = (async () => {
       try {
         if (SOUND_FILES.includes(cue)) {
-          const res = await fetch(`/sounds/${cue}.mp3`);
-          if (res.ok) return await ctx.decodeAudioData(await res.arrayBuffer());
+          const file = await readSound(cue);
+          if (file) return await ctx.decodeAudioData(file);
         }
         const { ZZFX } = await import("zzfx");
         const samples = ZZFX.buildSamples(...PLACEHOLDERS[cue]);
@@ -87,8 +98,15 @@ export function getSound(): Sound {
   return shared;
 }
 
+let buzzer: ((ms: number | number[]) => void) | null = null;
+/** Send vibrations somewhere else: the mobile app uses the phone's own haptics. */
+export function setBuzzer(fn: (ms: number | number[]) => void) {
+  buzzer = fn;
+}
+
 /** Short vibration on phones that support it (Android). Silent elsewhere. */
 export function buzz(ms: number | number[]) {
+  if (buzzer) return buzzer(ms);
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     try {
       navigator.vibrate(ms);

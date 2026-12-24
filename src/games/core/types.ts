@@ -50,6 +50,8 @@ export type ViewContext = {
   stage: Container;
   width: number;
   height: number;
+  /** extra px to leave at the top, when the HUD sits lower to clear a notch (0 on the web) */
+  safeTop: number;
   /** send an input to the sim (stamped with the current tick and logged) */
   send(e: InputEvent): void;
   sound: Sound;

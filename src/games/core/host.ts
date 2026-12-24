@@ -43,6 +43,8 @@ export class GameHost {
   private destroyed = false;
   private touched = false;
   reducedMotion = false;
+  /** extra px the HUD sits lower by, under a notch or status bar. Only the mobile app sets it. */
+  safeTop = 0;
 
   constructor(
     private el: HTMLElement,
@@ -117,6 +119,7 @@ export class GameHost {
         stage: this.root,
         width: w,
         height: h,
+        safeTop: this.safeTop,
         send: (e) => this.send(e),
         sound: this.sound,
         juice: this.juice,

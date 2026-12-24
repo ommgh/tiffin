@@ -512,6 +512,17 @@ export async function signInWithGoogle(): Promise<string | null> {
   return r.error ? (r.error.message ?? "Couldn't start Google sign-in.") : null;
 }
 
+/** Send this guest's studs to the mobile app, which claims them and takes over from here. */
+export async function moveToApp(): Promise<string | null> {
+  try {
+    const { token } = await call(() => api<{ token: string }>("/api/play/handoff", { body: {} }));
+    window.location.href = `tiffin://claim?token=${encodeURIComponent(token)}`;
+    return null;
+  } catch (e) {
+    return reasonOf(e);
+  }
+}
+
 /** Start over: on the server this signs out and starts a fresh guest. */
 export async function resetAll() {
   if (!serverMode) return demo_resetAll();

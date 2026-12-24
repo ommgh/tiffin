@@ -46,6 +46,20 @@ Om's stack, chosen to keep costs near zero so games stay free: **Postgres on Neo
 - The client store (`src/lib/play/store.ts`) and venue config (`src/lib/play/venue-config.ts`) keep the same hooks in both modes; actions return promises.
 - Neon Realtime (live SQL queries) is on for the branch and is the plan for live multiplayer rooms and Table Cup. Neon object storage is on too, for later (cafe logos).
 
+### Mobile app (`mobile/`, Dec 2026)
+
+An optional Expo app (SDK 58, expo-router, TypeScript) for guests who come back: one wallet for all their cafes, a built-in QR scanner, reminders, and studs that survive a lost browser tab. The web player app stays the front door; nothing may require the app.
+
+- Its own pnpm project with its own lockfile. The root `tsconfig.json` and ESLint skip it. In `mobile/`: `pnpm start`, `pnpm typecheck`, `pnpm lint`, `pnpm run doctor`.
+- **Never build APKs or IPAs on a dev machine (Om). Always EAS**: `pnpm build:dev`, `pnpm build:preview`, `pnpm build:production`. EAS project `@zudlab/tiffin`, id in `mobile/app.json`, profiles in `mobile/eas.json`, app id `com.zudlab.tiffin`.
+- Aliases: `~/` is `mobile/src`, `@/` is this repo's `src`. The app imports shared code (stud rules, API types, games) instead of copying it, so a change in `src/lib/play` or `src/games` changes the app too. `metro.config.js` makes shared files use the app's own packages.
+- It always talks to the server (`EXPO_PUBLIC_API_URL`, default the live site); there is no on-device demo mode. State is in `mobile/src/lib/store.ts`, sessions in the phone's secure storage (`@better-auth/expo`, scheme `tiffin://`).
+- **Games run in an Expo DOM component** (`mobile/src/features/game/game-dom.tsx`): the same canvas host, boards and sims as the web, bundled for offline use, so scores replay on the server. Everything around the game is native. Run `pnpm game-assets` in `mobile/` after changing board styles or sounds: it rebuilds `features/game/generated/`.
+- Design tokens are repeated in `mobile/src/theme/index.ts`; keep them in step with `globals.css`. Components are in `mobile/src/ui/`.
+- Server side for the app: `/api/play/handoff` and `/api/play/claim` move a guest's studs between phones (`src/server/core/account.ts`, a signed 15-minute token), `/api/play/delete-account` (the app stores require it), and `/.well-known/assetlinks.json` and `apple-app-site-association`, which answer 404 until `ANDROID_CERT_SHA256` and `APPLE_TEAM_ID` are set. `scripts/test-handoff.ts` checks these against a local server.
+- Reminders are local notifications planned on the phone (`features/me/reminder-plan.ts`): off by default, two a week at most, 10:00 to 20:00. There is no push server.
+- Set `site.app` in `src/lib/site.ts` once the app is in a store; the "Tiffin has an app" card on `/play/me` then shows.
+
 ### Planned architecture
 
 - Next.js (this repo) for the site, player PWA, console and admin.

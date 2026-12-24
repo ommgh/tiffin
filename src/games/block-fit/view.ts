@@ -86,7 +86,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
   layout(w: number, h: number) {
     this.w = w;
     this.h = h;
-    const top = 112;
+    const top = 112 + this.ctx.safeTop;
     const trayMin = Math.max(130, h * 0.2);
     const size = Math.min(w - 28, h - top - trayMin - 30, 460);
     this.cell = Math.floor(size / N);
@@ -95,7 +95,7 @@ export class BlockFitView implements GameView<BlockFitSim, FitEvent> {
     this.by = Math.round(top + Math.max(0, (h - top - trayMin - 30 - B) * 0.35));
     this.trayY = this.by + B + 26;
     this.trayH = Math.min(h - this.trayY - 16, this.cell * 3.6);
-    this.info.position.set(w / 2, 90);
+    this.info.position.set(w / 2, 90 + this.ctx.safeTop);
     this.hint.position.set(w / 2, this.trayY + this.trayH + 4 > h - 10 ? this.by - 14 : this.trayY + this.trayH + 2);
     this.dirty = true;
     this.bgG.clear().rect(0, 0, w, h).fill(vGrad([

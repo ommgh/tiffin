@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 
 import { gameById } from "@/lib/games";
 import type { CheckInResponse, RedeemResponse, RunResponse, ServerPlayerState, VenueInfo, VenueStats } from "@/lib/play/api-types";
@@ -24,6 +24,17 @@ const ms = (d: Date) => d.getTime();
 async function lockPlayer(tx: Tx, userId: string) {
   const r = await tx.execute(sql`select id from "user" where id = ${userId} for update`);
   if (!r.rows.length) throw new Error("no such player");
+}
+
+/** Lock several players in one fixed order, so two requests about the same pair can't block each other for good. */
+export async function lockPlayers(tx: Tx, ids: string[]) {
+  const rows = await tx
+    .select({ id: user.id, name: user.name, isAnonymous: user.isAnonymous })
+    .from(user)
+    .where(inArray(user.id, ids))
+    .orderBy(user.id)
+    .for("update");
+  return new Map(rows.map((r) => [r.id, r]));
 }
 
 async function stats(tx: Tx, userId: string, venueId: string): Promise<VenueStats> {
@@ -468,21 +479,65 @@ export async function endVisit(db: DB, userId: string, now = new Date()) {
   return loadState(db, userId, now);
 }
 
+/** Guests start out as "Anonymous" (Better Auth's default), which isn't a name they picked. */
+const pickedName = (name: string) => (name === "Anonymous" ? "" : name);
+
 /**
-  A guest signed in for real: move their studs, visits, runs and codes to the account.
-  Balances add up, visit counts add up, and the better personal best wins.
+  One person, one running visit. When both sides of a merge have one, the newest stays. At the same
+  cafe it takes over what the other already earned, so the per-visit caps and the one bill per visit
+  still hold; a visit at another cafe just ends, as it does when you scan there.
 */
-export async function mergeGuest(db: DB, from: string, to: string) {
+async function foldVisits(tx: Tx, userId: string, now: Date) {
+  const [keep, ...rest] = await tx
+    .select()
+    .from(visits)
+    .where(and(eq(visits.playerId, userId), gt(visits.expiresAt, now)))
+    .orderBy(desc(visits.startedAt));
+  if (!keep || !rest.length) return;
+  const same = rest.filter((v) => v.venueId === keep.venueId);
+  await tx
+    .update(visits)
+    .set({ expiresAt: now })
+    .where(inArray(visits.id, rest.map((v) => v.id)));
+  if (!same.length) return;
+  const all = [keep, ...same];
+  await tx
+    .update(visits)
+    .set({
+      playEarned: all.reduce((a, v) => a + v.playEarned, 0),
+      bestsPaid: [...new Set(all.flatMap((v) => v.bestsPaid))],
+      verified: all.some((v) => v.verified),
+    })
+    .where(eq(visits.id, keep.id));
+  await tx.update(spendEntries).set({ visitId: keep.id }).where(inArray(spendEntries.visitId, same.map((v) => v.id)));
+}
+
+/**
+  A guest signed in for real, or moved to the app: move their studs, visits, runs and codes to the
+  account. Balances add up, visit counts add up, and the better personal best wins.
+  Everything is moved, not copied, so merging the same guest twice adds nothing.
+  Takes an open transaction too (it becomes a savepoint in it).
+*/
+export async function mergeGuest(db: Tx, from: string, to: string, now = new Date()) {
   if (from === to) return;
   await db.transaction(async (tx) => {
-    const [guest] = await tx.select({ name: user.name }).from(user).where(eq(user.id, from));
+    const found = await lockPlayers(tx, [from, to]);
+    const guest = found.get(from);
+    const target = found.get(to);
+    if (!guest) return;
+    if (!target) throw new Error("no such player");
     await tx.execute(sql`
       insert into player_venues (player_id, venue_id, studs, visits, weeks, streak_paid)
       select ${to}, venue_id, studs, visits, weeks, streak_paid from player_venues where player_id = ${from}
       on conflict (player_id, venue_id) do update set
         studs = player_venues.studs + excluded.studs,
         visits = player_venues.visits + excluded.visits,
-        weeks = (select coalesce(array_agg(distinct w order by w), '{}') from unnest(player_venues.weeks || excluded.weeks) w)`);
+        weeks = (select coalesce(array_agg(distinct w order by w), '{}') from unnest(player_venues.weeks || excluded.weeks) w),
+        -- the later payout of each streak bonus, so a merge can't earn it again early
+        streak_paid = (select coalesce(jsonb_object_agg(key, week), '{}') from (
+          select key, max(value) as week
+          from (select * from jsonb_each_text(player_venues.streak_paid) union all select * from jsonb_each_text(excluded.streak_paid)) e
+          group by key) m)`);
     await tx.execute(sql`
       insert into bests (player_id, game, score, at)
       select ${to}, game, score, at from bests where player_id = ${from}
@@ -496,12 +551,10 @@ export async function mergeGuest(db: DB, from: string, to: string) {
         completed = spend_cards.completed + excluded.completed,
         started_at = least(spend_cards.started_at, excluded.started_at),
         last_entry_at = greatest(spend_cards.last_entry_at, excluded.last_entry_at)`);
+    for (const t of ["player_venues", "bests", "spend_cards"]) await tx.execute(sql`delete from ${sql.identifier(t)} where player_id = ${from}`);
     for (const t of ["visits", "runs", "ledger", "redemptions", "spend_entries", "prize_claims"])
       await tx.execute(sql`update ${sql.identifier(t)} set player_id = ${to} where player_id = ${from}`);
-    if (guest?.name)
-      await tx
-        .update(user)
-        .set({ name: guest.name })
-        .where(and(eq(user.id, to), eq(user.name, "")));
+    await foldVisits(tx, to, now);
+    if (pickedName(guest.name) && !pickedName(target.name)) await tx.update(user).set({ name: guest.name }).where(eq(user.id, to));
   });
 }
